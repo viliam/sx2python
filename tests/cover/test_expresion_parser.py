@@ -64,6 +64,13 @@ class TestExpressionsParsers(unittest.TestCase):
             (["23+3+","4"], SxErrorType.EXPECTED_TOKEN)
         ])
 
+    def test_read_commands(self):
+        self._do_the_test([
+            (["func(1, 2)"], ExpType.UNKNOWN),
+            (["lolo(a+1,b,c)"], ExpType.UNKNOWN)
+        ])
+
+
     def _do_the_test(self, cases):
         for lines, expected_type in cases:
             with self.subTest(lines):

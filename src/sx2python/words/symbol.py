@@ -39,3 +39,8 @@ class Operator(Symbol):
             case SymbolEnum.ASSIGN:
                 return ExpType.UNKNOWN
         raise SxError.create_with_message(SxErrorType.UNKNOWN_OPERATOR, self._symbol_enum.__str__(), self._position, "")
+
+class OpAssignment(Symbol):
+
+    def __init__(self, position: Position, symbol_enum: SymbolEnum):
+        super().__init__(position, symbol_enum)

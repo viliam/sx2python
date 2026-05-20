@@ -33,3 +33,8 @@ class TestExpressionsParsers(unittest.TestCase):
                 result = SimpleExpressionParser.i().read(text)
                 self.assertEqual(expected_type, result.exp_type)
 
+    def test_read_command(self):
+        text = Text(["func(1, 2)"])
+        result = SimpleExpressionParser.i().read(text)
+        self.assertEqual(ExpType.UNKNOWN, result.exp_type)
+        self.assertEqual("func(1,2)", result.content)

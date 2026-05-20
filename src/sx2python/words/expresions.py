@@ -1,6 +1,7 @@
 from abc import abstractmethod, ABC
 
 from src.sx2python.enums import ExpType
+from src.sx2python.position import Position
 from src.sx2python.words.symbol import Bracket, Operator
 from src.sx2python.words.word import WordABC, Word
 
@@ -36,6 +37,38 @@ class Variable(WordExpression):
     @property
     def exp_type(self) -> ExpType:
         return self._expType
+
+
+class Parameters(WordABC):
+    def __init__(self, position: Position, parameters: list[ExpressionABC]):
+        super().__init__(position)
+        self._parameters = parameters
+
+    @property
+    def content(self) -> str:
+        return ",".join([p.content for p in self._parameters])
+
+    @property
+    def parameters(self) -> list[ExpressionABC]:
+        return self._parameters
+
+
+class Command(ExpressionABC):
+
+    def __init__(self, name: Variable, bracket_open: Bracket, parameters: Parameters, bracket_close: Bracket):
+        super().__init__(name.position)
+        self._name = name
+        self._bracket_open = bracket_open
+        self._parameters = parameters
+        self._bracket_close = bracket_close
+
+    @property
+    def exp_type(self) -> ExpType:
+        return ExpType.UNKNOWN
+
+    @property
+    def content(self) -> str:
+        return self._name.content + self._bracket_open.content + self._parameters.content + self._bracket_close.content
 
 
 class DataType(WordExpression):

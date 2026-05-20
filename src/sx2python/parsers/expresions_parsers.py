@@ -1,10 +1,10 @@
 from src.sx2python.common import SxError
 from src.sx2python.enums import SxErrorType
 from src.sx2python.parsers.parser import SxParser
-from src.sx2python.parsers.symbols_parsers import BracketParser, OperatorExpressionParser
+from src.sx2python.parsers.symbols_parsers import BracketParser, OperatorExpressionParser, CommaParser
 from src.sx2python.parsers.word_paser import WordExpressionParser
 from src.sx2python.text import Text
-from src.sx2python.words.expresions import Integer, Variable, ExpressionABC, BracketExpression, Expression
+from src.sx2python.words.expresions import Integer, Variable, ExpressionABC, BracketExpression, Expression, Command, Parameters
 
 
 class IntegerParser(SxParser[Integer]):
@@ -22,9 +22,44 @@ class IntegerParser(SxParser[Integer]):
 
 class VariableParser(SxParser[Variable]):
 
+    _instance = None
+
     def read(self, text: "Text") -> Variable:
         name =  WordExpressionParser.i().read(text)
         return Variable(name)
+
+
+class ParametersParser(SxParser[Parameters]):
+
+    _instance = None
+
+    def read(self, text: "Text") -> Parameters:
+        params = []
+        first_param_pos = text.position
+
+        while not text.is_prefix_bracket_closed():
+            params.append(ExpressionParser.i().read(text))
+            if text.is_prefix_comma():
+                CommaParser().i().read(text)
+        
+        return Parameters(first_param_pos, params)
+
+
+class CommandParser(SxParser[Command]):
+
+    _instance = None
+
+    def read(self, text: "Text") -> Command:
+        name = VariableParser.i().read(text)
+        bracket_open = BracketParser.i().read(text)
+        text.increase_open_brackets()
+
+        parameters = ParametersParser.i().read(text)
+
+        bracket_closed = BracketParser.i().read(text)
+        text.decrease_open_brackets()
+
+        return Command(name, bracket_open, parameters, bracket_closed)
 
 
 # class DataTypeParser(ReservedWordAbstractParser[DataType]):
@@ -41,16 +76,36 @@ class VariableParser(SxParser[Variable]):
 
 class SimpleExpressionParser(SxParser[ExpressionABC]):
 
+    _instance = None
+
     def read(self, text: "Text") -> ExpressionABC:
         if text.is_prefix_int():
             return IntegerParser.i().read(text)
         if text.is_prefix_variable():
+            name_word = text.look_ahead()
+            # check if ( is after word
+            temp_pos = text.position
+            text.position = text.position.add_x(len(name_word))
+            
+            is_command = False
+            try:
+                if not text.is_end_of_file():
+                    is_command = text.is_prefix_bracket_open()
+            except SxError:
+                pass
+            
+            text.position = temp_pos
+
+            if is_command:
+                return CommandParser.i().read(text)
             return VariableParser.i().read(text)
         # if (tC.isPrefixCommand() ) return Readers.command().read(tC);  TODO: it's statement
         raise SxError.create(SxErrorType.UNEXPECTED_PREFIX, text.position, text.line)
 
 
 class ExpressionParser(SxParser[ExpressionABC]):
+
+    _instance = None
 
     def read(self, text: "Text") -> ExpressionABC:
         expr = (
@@ -74,6 +129,8 @@ class ExpressionParser(SxParser[ExpressionABC]):
         return expr
 
 class BracketExpressionParser(SxParser[ExpressionABC]):
+
+    _instance = None
 
     def read(self, text: "Text") -> ExpressionABC:
         z1 = BracketParser.i().read(text)

@@ -6,8 +6,7 @@ from src.sx2python.text import Text
 from src.sx2python.enums import SymbolEnum, SxErrorType, SymbolGroupEnum
 from typing import TypeVar, Optional, FrozenSet
 from src.sx2python.parsers.parser import SxParser
-from src.sx2python.words.symbol import Bracket, Operator
-from sx2python.words.symbol import Symbol
+from src.sx2python.words.symbol import Bracket, Operator, Symbol, OpAssignment
 
 E = TypeVar('E', bound=Symbol)
 
@@ -70,7 +69,6 @@ class OperatorExpressionParser(SymbolAbstractParser[Operator]):
 
     _instance = None
 
-
     def _next_char_position(self, text: "Text"):
         return text.next_char_position_in_expression()
 
@@ -82,3 +80,33 @@ class OperatorExpressionParser(SymbolAbstractParser[Operator]):
 
     def get_exception_type(self) -> SxErrorType:
         return SxErrorType.EXPECTED_OPERATOR
+
+
+class CommaParser(SymbolAbstractParser[Symbol]):
+
+    _instance = None
+
+    def get_symbols(self):
+        return SymbolGroupEnum.COMMAS.members
+
+    def create(self, pos, enum):
+        return Symbol(pos, enum)
+
+    def get_exception_type(self):
+        return SxErrorType.EXPECTED_TOKEN
+
+
+class AssigmentParser(SymbolAbstractParser[OpAssignment]):
+
+    _instance = None
+
+    def get_symbols(self) -> FrozenSet[SymbolEnum]:
+        return SymbolGroupEnum.OP_ASSIGNMENT.members
+
+    def create(self, position: Position, enum: Optional[SymbolEnum]) -> E:
+        if enum is None:
+            raise SxError.create(self.get_exception_type(), position, "")
+        return OpAssignment(position, enum)
+
+    def get_exception_type(self) -> SxErrorType:
+        return SxErrorType.EXPECTED_OP_ASSIGMENT
