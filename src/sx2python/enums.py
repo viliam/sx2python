@@ -101,6 +101,8 @@ class SymbolEnum(str, Enum):
     BRACKET_NORM_CLOSE = ")"
     PARENTHESIS_BLOCK_OPEN = "{"
     PARENTHESIS_BLOCK_CLOSE = "}"
+    SQUARE_BRACKET_OPEN = "["
+    SQUARE_BRACKET_CLOSE = "]"
 
     COMMA = ","
     SEMICOLON = ";"
@@ -142,6 +144,7 @@ class SymbolGroupEnum(Enum):
     COMMAS = frozenset({SymbolEnum.COMMA,SymbolEnum.SEMICOLON,SymbolEnum.DOT})
     BRACKET = frozenset({SymbolEnum.BRACKET_NORM_OPEN, SymbolEnum.BRACKET_NORM_CLOSE,
                          SymbolEnum.PARENTHESIS_BLOCK_OPEN, SymbolEnum.PARENTHESIS_BLOCK_CLOSE})
+    SQUARE_BRACKET = frozenset({SymbolEnum.SQUARE_BRACKET_OPEN, SymbolEnum.SQUARE_BRACKET_CLOSE})
 
 
     def __init__(self, members: FrozenSet[SymbolEnum]):

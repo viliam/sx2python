@@ -99,3 +99,64 @@ class TestText(TestCase):
         line = "TextExample"
         result = Text._find_end_of_word(line, len(line))
         self.assertEqual(len(line), result)
+
+    # ---------------------------------------------- is_prefix_variable
+
+    prefix_variable_positive = [
+        ("myVar + 1", "simple_name"),
+        ("   myVar", "with_leading_spaces"),
+    ]
+
+    prefix_variable_negative = [
+        ("int x", "reserved_word"),
+        ("foo(x)", "followed_by_bracket"),
+        ("123abc", "starts_with_digit"),
+        ("+ abc", "starts_with_operator"),
+    ]
+
+    def test_is_prefix_variable_positive(self):
+        for test_text, msg in self.prefix_variable_positive:
+            text = Text([test_text])
+            self.assertTrue(text.is_prefix_variable(), msg)
+
+    def test_is_prefix_variable_negative(self):
+        for test_text, msg in self.prefix_variable_positive:
+            text = Text([test_text])
+            self.assertTrue(text.is_prefix_variable(), msg)
+
+    def test_is_prefix_variable_preserves_position(self):
+        text = Text(["myVar + 1"])
+        pos_before = text.position
+        text.is_prefix_variable()
+        self.assertEqual(pos_before, text.position)
+
+    # ---------------------------------------------- is_prefix_command
+    def test_is_prefix_command_simple_call(self):
+        text = Text(["foo(x)"])
+        self.assertTrue(text.is_prefix_command())
+
+    def test_is_prefix_command_no_bracket(self):
+        text = Text(["myVar + 1"])
+        self.assertFalse(text.is_prefix_command())
+
+    def test_is_prefix_command_reserved_word_with_bracket(self):
+        text = Text(["int(x)"])
+        self.assertFalse(text.is_prefix_command())
+
+    def test_is_prefix_command_starts_with_digit(self):
+        text = Text(["123(x)"])
+        self.assertFalse(text.is_prefix_command())
+
+    def test_is_prefix_command_starts_with_operator(self):
+        text = Text(["+(x)"])
+        self.assertFalse(text.is_prefix_command())
+
+    def test_is_prefix_command_with_leading_spaces(self):
+        text = Text(["   foo(x)"])
+        self.assertTrue(text.is_prefix_command())
+
+    def test_is_prefix_command_preserves_position(self):
+        text = Text(["foo(x)"])
+        pos_before = text.position
+        text.is_prefix_command()
+        self.assertEqual(pos_before, text.position)

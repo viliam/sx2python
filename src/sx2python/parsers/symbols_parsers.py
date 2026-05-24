@@ -96,6 +96,22 @@ class CommaParser(SymbolAbstractParser[Symbol]):
         return SxErrorType.EXPECTED_TOKEN
 
 
+class SquareBracketParser(SymbolAbstractParser[Bracket]):
+
+    _instance = None
+
+    def get_symbols(self) -> FrozenSet[SymbolEnum]:
+        return SymbolGroupEnum.SQUARE_BRACKET.members
+
+    def create(self, position: Position, enum: Optional[SymbolEnum]) -> E:
+        if enum is None:
+            raise SxError.create(self.get_exception_type(), position, "")
+        return Bracket(position, enum)
+
+    def get_exception_type(self) -> SxErrorType:
+        return SxErrorType.EXPECTED_BRACKET
+
+
 class AssigmentParser(SymbolAbstractParser[OpAssignment]):
 
     _instance = None

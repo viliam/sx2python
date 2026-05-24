@@ -104,6 +104,7 @@ class Text:
         self._position = actual  # move position back
         return p
 
+    #reads a word from the text without moving the position
     def look_ahead(self) -> str:
         line = self.line
         x = self.position.x
@@ -156,32 +157,49 @@ class Text:
         a = self.next_char()
         return SymbolEnum.BRACKET_NORM_CLOSE.is_prefix(a)
 
+    def is_prefix_square_bracket_open(self) -> bool:
+        a = self.next_char()
+        return SymbolEnum.SQUARE_BRACKET_OPEN.is_prefix(a)
+
+    def is_prefix_square_bracket_closed(self) -> bool:
+        a = self.next_char()
+        return SymbolEnum.SQUARE_BRACKET_CLOSE.is_prefix(a)
+
     def is_prefix_comma(self) -> bool:
         a = self.next_char_in_expression()
         return SymbolGroupEnum.COMMAS.is_prefix(a)
 
 
     def is_prefix_variable(self) -> bool:
-        return IsPrefix(self)( lambda word: not ReservedWordEnum.is_word(word)
-                                             and (self._is_valid_position(self.position.x, self.position.y)
+        return IsNamedPrefix(self)(lambda word: not ReservedWordEnum.is_word(word)
+                                                and (not self._is_valid_position(self.position.x, self.position.y)
                                                   or not self.is_prefix_bracket_open()))
 
     def is_prefix_data_type(self) -> bool:
-        return IsPrefix(self)( lambda word: ReservedWordGroupEnum.DATA_TYPE.contains(word.content))
+        return IsNamedPrefix(self)(lambda word: ReservedWordGroupEnum.DATA_TYPE.contains(word.content))
 
-class IsPrefix:
+    def is_prefix_command(self) -> bool:
+        return IsNamedPrefix(self)(lambda word: not ReservedWordEnum.is_word(word)
+                                                and (not self._is_valid_position(self.position.x, self.position.y)
+                                                 or self.is_prefix_bracket_open()))
+
+class IsNamedPrefix:
+#NamedPrefix is template method for checking a prefix of variable, command, data type and array
 
     def __init__(self, text: Text):
         self._text = text
 
     def __call__(self, is_prefix : Callable[[str], bool]) -> bool:
+        if not self._text.is_prefix_letter():
+            return False
+
         text  = self._text
         pos = text.position
         try:
-            if not text.is_prefix_letter():
-                return False
+            text.next_char_position()
             word = text.look_ahead()
 
+            text.position = text.position.add_x(len(word))
             return is_prefix(word)
         finally:
             text.position = pos

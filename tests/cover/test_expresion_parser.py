@@ -16,7 +16,7 @@ class TestExpressionsParsers(unittest.TestCase):
     def test_read_simple_negative(self):
         self._do_the_test_negative([
             (["23dd"],    SxErrorType.EXPECTED_INT),
-            (["ahoj+"],   SxErrorType.END_OF_FILE)
+            (["ahoj+"],   SxErrorType.END_OF_FILE),
         ])
 
     def test_read_binary_positive(self):
@@ -50,7 +50,7 @@ class TestExpressionsParsers(unittest.TestCase):
             ([")3+(a-(4))"], SxErrorType.UNEXPECTED_PREFIX),
             (["((3+>a)-(4))"], SxErrorType.UNEXPECTED_PREFIX),
             (["(3<a) ad (4 == 4)"], SxErrorType.EXPECTED_OPERATOR),
-            (["3+1<a( or 4>=ahoj"], SxErrorType.UNCORRECTED_END_OF_EXPRESSION)
+            (["3+1<a( or 4>=ahoj"], SxErrorType.UNEXPECTED_PREFIX)
         ])
 
     def test_read_multi_line(self):
@@ -75,14 +75,24 @@ class TestExpressionsParsers(unittest.TestCase):
         for lines, expected_type in cases:
             with self.subTest(lines):
                 text = Text(lines)
-                result = ExpressionParser.i().read(text)
-                self.assertEqual(expected_type, result.exp_type)
+                try :
+                    result = ExpressionParser.i().read(text)
+                    self.assertEqual(expected_type, result.exp_type)
+                except SxError as e:
+                    self.fail(f"Unexpected exception: {e}"
+                              f"\nText: {text.line}")
+
 
     def _do_the_test_negative(self, cases):
         for lines, expected_type in cases:
             with self.subTest(lines):
                 text = Text(lines)
-                with self.assertRaises(SxError) as context:
-                    ExpressionParser.i().read(text)
+                try:
+                    with self.assertRaises(SxError) as context:
+                        ExpressionParser.i().read(text)
 
-                self.assertEqual(expected_type, context.exception._typ)
+                    ex = context.exception
+                    self.assertEqual(expected_type, ex._typ, str(ex))
+                except SxError as e:
+                    self.fail(f"Unexpected exception: {e}"
+                              f"\nText: {text.line}")
