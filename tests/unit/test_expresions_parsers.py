@@ -2,7 +2,7 @@ import unittest
 
 from src.sx2python.common import SxError
 from src.sx2python.enums import SxErrorType, ExpType
-from src.sx2python.parsers.expresions_parsers import IntegerParser, SimpleExpressionParser
+from src.sx2python.parsers.expresions_parsers import ExpressionParser, IntegerParser, SimpleExpressionParser
 from src.sx2python.text import Text
 
 class TestExpressionsParsers(unittest.TestCase):
@@ -35,6 +35,6 @@ class TestExpressionsParsers(unittest.TestCase):
 
     def test_read_command(self):
         text = Text(["func(1, 2)"])
-        result = SimpleExpressionParser.i().read(text)
+        result = ExpressionParser.i().read(text)
         self.assertEqual(ExpType.UNKNOWN, result.exp_type)
         self.assertEqual("func(1,2)", result.content)

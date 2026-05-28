@@ -105,11 +105,11 @@ class TestText(TestCase):
     prefix_variable_positive = [
         ("myVar + 1", "simple_name"),
         ("   myVar", "with_leading_spaces"),
+        ("foo(x)", "followed_by_command_postfix"),
     ]
 
     prefix_variable_negative = [
         ("int x", "reserved_word"),
-        ("foo(x)", "followed_by_bracket"),
         ("123abc", "starts_with_digit"),
         ("+ abc", "starts_with_operator"),
     ]
@@ -120,9 +120,9 @@ class TestText(TestCase):
             self.assertTrue(text.is_prefix_variable(), msg)
 
     def test_is_prefix_variable_negative(self):
-        for test_text, msg in self.prefix_variable_positive:
+        for test_text, msg in self.prefix_variable_negative:
             text = Text([test_text])
-            self.assertTrue(text.is_prefix_variable(), msg)
+            self.assertFalse(text.is_prefix_variable(), msg)
 
     def test_is_prefix_variable_preserves_position(self):
         text = Text(["myVar + 1"])
@@ -160,3 +160,12 @@ class TestText(TestCase):
         pos_before = text.position
         text.is_prefix_command()
         self.assertEqual(pos_before, text.position)
+
+    # ---------------------------------------------- is_prefix_command_postfix
+    def test_is_prefix_command_postfix_simple_call(self):
+        text = Text(["(x)"])
+        self.assertTrue(text.is_prefix_command_postfix())
+
+    def test_is_prefix_command_postfix_no_bracket(self):
+        text = Text(["myVar + 1"])
+        self.assertFalse(text.is_prefix_command_postfix())

@@ -53,14 +53,29 @@ class Parameters(WordABC):
         return self._parameters
 
 
-class Command(ExpressionABC):
+class CommandPostfix(WordABC):
 
-    def __init__(self, name: Variable, bracket_open: Bracket, parameters: Parameters, bracket_close: Bracket):
-        super().__init__(name.position)
-        self._name = name
+    def __init__(self, bracket_open: Bracket, parameters: Parameters, bracket_close: Bracket):
+        super().__init__(bracket_open.position)
         self._bracket_open = bracket_open
         self._parameters = parameters
         self._bracket_close = bracket_close
+
+    @property
+    def parameters(self) -> Parameters:
+        return self._parameters
+
+    @property
+    def content(self) -> str:
+        return self._bracket_open.content + self._parameters.content + self._bracket_close.content
+
+
+class Command(ExpressionABC):
+
+    def __init__(self, expression: ExpressionABC, command_postfix: CommandPostfix):
+        super().__init__(expression.position)
+        self._expression = expression
+        self._command_postfix = command_postfix
 
     @property
     def exp_type(self) -> ExpType:
@@ -68,7 +83,7 @@ class Command(ExpressionABC):
 
     @property
     def content(self) -> str:
-        return self._name.content + self._bracket_open.content + self._parameters.content + self._bracket_close.content
+        return self._expression.content + self._command_postfix.content
 
 
 class DataType(WordExpression):

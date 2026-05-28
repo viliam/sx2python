@@ -171,9 +171,7 @@ class Text:
 
 
     def is_prefix_variable(self) -> bool:
-        return IsNamedPrefix(self)(lambda word: not ReservedWordEnum.is_word(word)
-                                                and (not self._is_valid_position(self.position.x, self.position.y)
-                                                  or not self.is_prefix_bracket_open()))
+        return IsNamedPrefix(self)(lambda word: not ReservedWordEnum.is_word(word))
 
     def is_prefix_data_type(self) -> bool:
         return IsNamedPrefix(self)(lambda word: ReservedWordGroupEnum.DATA_TYPE.contains(word.content))
@@ -184,6 +182,9 @@ class Text:
                                                  or self.is_prefix_bracket_open()))
     def is_prefix_array_postfix(self) -> bool:
         return self.is_prefix_square_bracket_open()
+
+    def is_prefix_command_postfix(self) -> bool:
+        return self.is_prefix_bracket_open()
 
 
 class IsNamedPrefix:

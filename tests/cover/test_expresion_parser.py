@@ -67,7 +67,9 @@ class TestExpressionsParsers(unittest.TestCase):
     def test_read_commands(self):
         self._do_the_test([
             (["func(1, 2)"], ExpType.UNKNOWN),
-            (["lolo(a+1,b,c)"], ExpType.UNKNOWN)
+            (["lolo(a+1,b,c)"], ExpType.UNKNOWN),
+            (["func(1)(2)"], ExpType.UNKNOWN),
+            (["arr[0](1)"], ExpType.UNKNOWN)
         ])
 
     def test_read_arrays(self):

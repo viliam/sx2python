@@ -4,7 +4,7 @@ from src.sx2python.parsers.parser import SxParser
 from src.sx2python.parsers.symbols_parsers import BracketParser, OperatorExpressionParser, CommaParser, SquareBracketParser
 from src.sx2python.parsers.word_paser import WordExpressionParser
 from src.sx2python.text import Text
-from src.sx2python.words.expresions import Integer, Variable, ExpressionABC, BracketExpression, Expression, Command, Parameters, ArrayPostfix, Array
+from src.sx2python.words.expresions import Integer, Variable, ExpressionABC, BracketExpression, Expression, Command, Parameters, ArrayPostfix, Array, CommandPostfix
 
 
 class IntegerParser(SxParser[Integer]):
@@ -45,12 +45,11 @@ class ParametersParser(SxParser[Parameters]):
         return Parameters(first_param_pos, params)
 
 
-class CommandParser(SxParser[Command]):
+class CommandPostfixParser(SxParser[CommandPostfix]):
 
     _instance = None
 
-    def read(self, text: "Text") -> Command:
-        name = VariableParser.i().read(text)
+    def read(self, text: "Text") -> CommandPostfix:
         bracket_open = BracketParser.i().read(text)
         text.increase_open_brackets()
 
@@ -59,7 +58,7 @@ class CommandParser(SxParser[Command]):
         bracket_closed = BracketParser.i().read(text)
         text.decrease_open_brackets()
 
-        return Command(name, bracket_open, parameters, bracket_closed)
+        return CommandPostfix(bracket_open, parameters, bracket_closed)
 
 
 # class DataTypeParser(ReservedWordAbstractParser[DataType]):
@@ -83,8 +82,6 @@ class SimpleExpressionParser(SxParser[ExpressionABC]):
             return IntegerParser.i().read(text)
         if text.is_prefix_variable():
             return VariableParser.i().read(text)
-        if text.is_prefix_command():
-            return CommandParser.i().read(text)
         raise SxError.create(SxErrorType.UNEXPECTED_PREFIX, text.position, text.line)
 
 
@@ -123,8 +120,12 @@ class ExpressionParser(SxParser[ExpressionABC]):
         if text.is_end_of_file():
             return expr
 
-        while not text.is_end_of_file() and text.is_prefix_array_postfix():
-            expr = Array(expr, ArrayPostfixParser.i().read(text))
+        while not text.is_end_of_file() and (
+                text.is_prefix_command_postfix() or text.is_prefix_array_postfix()):
+            if text.is_prefix_command_postfix():
+                expr = Command(expr, CommandPostfixParser.i().read(text))
+            else:
+                expr = Array(expr, ArrayPostfixParser.i().read(text))
 
         if text.is_end_of_file():
             return expr
