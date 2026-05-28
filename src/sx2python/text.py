@@ -182,6 +182,9 @@ class Text:
         return IsNamedPrefix(self)(lambda word: not ReservedWordEnum.is_word(word)
                                                 and (not self._is_valid_position(self.position.x, self.position.y)
                                                  or self.is_prefix_bracket_open()))
+    def is_prefix_array_postfix(self) -> bool:
+        return self.is_prefix_square_bracket_open()
+
 
 class IsNamedPrefix:
 #NamedPrefix is template method for checking a prefix of variable, command, data type and array

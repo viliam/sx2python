@@ -135,8 +135,7 @@ class BracketExpression(ExpressionABC):
     def content(self) -> str:
         return self._z1.content + self._expression.content + self._z2.content
 
-
-class Array(ExpressionABC):
+class ArrayPostfix(ExpressionABC):
 
     def __init__(self, bracket_open: Bracket, elements: list[ExpressionABC], bracket_close: Bracket):
         super().__init__(bracket_open.position)
@@ -156,3 +155,21 @@ class Array(ExpressionABC):
     def content(self) -> str:
         elements_str = ",".join([e.content for e in self._elements])
         return self._bracket_open.content + elements_str + self._bracket_close.content
+
+
+class Array(ExpressionABC):
+
+    def __init__(self, expression: ExpressionABC, array_postfix: ArrayPostfix):
+        super().__init__(expression.position)
+        self._expression = expression
+        self.array_postfix = array_postfix
+
+    @property
+    def exp_type(self) -> ExpType:
+        return ExpType.UNKNOWN
+
+    @property
+    def content(self) -> str:
+        return self._expression.content + self.array_postfix.content
+
+

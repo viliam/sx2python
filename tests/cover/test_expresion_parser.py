@@ -70,6 +70,25 @@ class TestExpressionsParsers(unittest.TestCase):
             (["lolo(a+1,b,c)"], ExpType.UNKNOWN)
         ])
 
+    def test_read_arrays(self):
+        self._do_the_test([
+            (["[1, 2]"], ExpType.UNKNOWN),
+            (["[]"], ExpType.UNKNOWN),
+            (["arr[0]"], ExpType.UNKNOWN),
+            (["arr[i+1]"], ExpType.UNKNOWN),
+            (["arr[0][1]"], ExpType.UNKNOWN),
+            (["func(1, 2)[0]"], ExpType.UNKNOWN),
+            (["arr[0]+1"], ExpType.INT),
+            (["[1, 2][0]"], ExpType.UNKNOWN)
+        ])
+
+    def test_read_arrays_negative(self):
+        self._do_the_test_negative([
+            (["arr[0"], SxErrorType.END_OF_FILE),
+            (["[1, 2"], SxErrorType.END_OF_FILE),
+            (["arr[0 1]"], SxErrorType.UNCORRECTED_END_OF_EXPRESSION)
+        ])
+
 
     def _do_the_test(self, cases):
         for lines, expected_type in cases:

@@ -4,7 +4,7 @@ from src.sx2python.parsers.parser import SxParser
 from src.sx2python.parsers.symbols_parsers import BracketParser, OperatorExpressionParser, CommaParser, SquareBracketParser
 from src.sx2python.parsers.word_paser import WordExpressionParser
 from src.sx2python.text import Text
-from src.sx2python.words.expresions import Integer, Variable, ExpressionABC, BracketExpression, Expression, Command, Parameters, Array
+from src.sx2python.words.expresions import Integer, Variable, ExpressionABC, BracketExpression, Expression, Command, Parameters, ArrayPostfix, Array
 
 
 class IntegerParser(SxParser[Integer]):
@@ -88,11 +88,11 @@ class SimpleExpressionParser(SxParser[ExpressionABC]):
         raise SxError.create(SxErrorType.UNEXPECTED_PREFIX, text.position, text.line)
 
 
-class ArrayParser(SxParser[Array]):
+class ArrayPostfixParser(SxParser[ArrayPostfix]):
 
     _instance = None
 
-    def read(self, text: "Text") -> Array:
+    def read(self, text: "Text") -> ArrayPostfix:
         bracket_open = SquareBracketParser.i().read(text)
         text.increase_open_brackets()
 
@@ -105,7 +105,7 @@ class ArrayParser(SxParser[Array]):
         bracket_close = SquareBracketParser.i().read(text)
         text.decrease_open_brackets()
 
-        return Array(bracket_open, elements, bracket_close)
+        return ArrayPostfix(bracket_open, elements, bracket_close)
 
 
 class ExpressionParser(SxParser[ExpressionABC]):
@@ -116,9 +116,15 @@ class ExpressionParser(SxParser[ExpressionABC]):
         if text.is_prefix_bracket_open():
             expr = BracketExpressionParser.i().read(text)
         elif text.is_prefix_square_bracket_open():
-            expr = ArrayParser.i().read(text)
+            expr = ArrayPostfixParser.i().read(text)
         else:
             expr = SimpleExpressionParser.i().read(text)
+
+        if text.is_end_of_file():
+            return expr
+
+        while not text.is_end_of_file() and text.is_prefix_array_postfix():
+            expr = Array(expr, ArrayPostfixParser.i().read(text))
 
         if text.is_end_of_file():
             return expr
