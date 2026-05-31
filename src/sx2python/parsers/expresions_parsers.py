@@ -1,10 +1,10 @@
 from src.sx2python.common import SxError
 from src.sx2python.enums import SxErrorType
 from src.sx2python.parsers.parser import SxParser
-from src.sx2python.parsers.symbols_parsers import BracketParser, OperatorExpressionParser, CommaParser, SquareBracketParser
+from src.sx2python.parsers.symbols_parsers import BracketParser, OperatorExpressionParser, CommaParser, SquareBracketParser, DotParser
 from src.sx2python.parsers.word_paser import WordExpressionParser
 from src.sx2python.text import Text
-from src.sx2python.words.expresions import Integer, Variable, ExpressionABC, BracketExpression, Expression, Command, Parameters, ArrayPostfix, Array, CommandPostfix
+from src.sx2python.words.expresions import Integer, Variable, ExpressionABC, BracketExpression, Expression, Command, Parameters, ArrayPostfix, Array, CommandPostfix, MemberAccessPostfix, MemberAccess
 
 
 class IntegerParser(SxParser[Integer]):
@@ -61,18 +61,6 @@ class CommandPostfixParser(SxParser[CommandPostfix]):
         return CommandPostfix(bracket_open, parameters, bracket_closed)
 
 
-# class DataTypeParser(ReservedWordAbstractParser[DataType]):
-#
-#     @property
-#     def reserved_word(self) -> ReservedWordGroupEnum:
-#         return ReservedWordGroupEnum.DATA_TYPE
-#
-#     @property
-#     def sx_error_type(self) -> SxErrorType:
-#         return SxErrorType.EXPECTED_DATA_TYPE
-#
-
-
 class SimpleExpressionParser(SxParser[ExpressionABC]):
 
     _instance = None
@@ -83,6 +71,16 @@ class SimpleExpressionParser(SxParser[ExpressionABC]):
         if text.is_prefix_variable():
             return VariableParser.i().read(text)
         raise SxError.create(SxErrorType.UNEXPECTED_PREFIX, text.position, text.line)
+
+
+class MemberAccessPostfixParser(SxParser[MemberAccessPostfix]):
+
+    _instance = None
+
+    def read(self, text: "Text") -> MemberAccessPostfix:
+        dot = DotParser.i().read(text)
+        name = WordExpressionParser.i().read(text)
+        return MemberAccessPostfix(dot, name)
 
 
 class ArrayPostfixParser(SxParser[ArrayPostfix]):
@@ -121,9 +119,11 @@ class ExpressionParser(SxParser[ExpressionABC]):
             return expr
 
         while not text.is_end_of_file() and (
-                text.is_prefix_command_postfix() or text.is_prefix_array_postfix()):
+                text.is_prefix_command_postfix() or text.is_prefix_array_postfix() or text.is_prefix_member_access_postfix()):
             if text.is_prefix_command_postfix():
                 expr = Command(expr, CommandPostfixParser.i().read(text))
+            elif text.is_prefix_member_access_postfix():
+                expr = MemberAccess(expr, MemberAccessPostfixParser.i().read(text))
             else:
                 expr = Array(expr, ArrayPostfixParser.i().read(text))
 
@@ -138,7 +138,8 @@ class ExpressionParser(SxParser[ExpressionABC]):
             not text.is_prefix_operator() and
             not text.is_prefix_comma() and
             not text.is_prefix_bracket_closed() and
-            not text.is_prefix_square_bracket_closed()):
+            not text.is_prefix_square_bracket_closed() and
+            not text.is_prefix_member_access_postfix()):
             raise SxError.create(SxErrorType.UNCORRECTED_END_OF_EXPRESSION, text.position, text.line)
 
         return expr

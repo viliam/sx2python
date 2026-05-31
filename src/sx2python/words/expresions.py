@@ -2,7 +2,7 @@ from abc import abstractmethod, ABC
 
 from src.sx2python.enums import ExpType
 from src.sx2python.position import Position
-from src.sx2python.words.symbol import Bracket, Operator
+from src.sx2python.words.symbol import Bracket, Operator, Symbol
 from src.sx2python.words.word import WordABC, Word
 
 
@@ -187,4 +187,33 @@ class Array(ExpressionABC):
     def content(self) -> str:
         return self._expression.content + self.array_postfix.content
 
+class MemberAccessPostfix(WordABC):
 
+    def __init__(self, dot: "Symbol", name: Word):
+        super().__init__(dot.position)
+        self._dot = dot
+        self._name = name
+
+    @property
+    def name(self) -> str:
+        return self._name.content
+
+    @property
+    def content(self) -> str:
+        return self._dot.content + self._name.content
+
+
+class MemberAccess(ExpressionABC):
+
+    def __init__(self, expression: ExpressionABC, member_access_postfix: MemberAccessPostfix):
+        super().__init__(expression.position)
+        self._expression = expression
+        self._member_access_postfix = member_access_postfix
+
+    @property
+    def exp_type(self) -> ExpType:
+        return ExpType.UNKNOWN
+
+    @property
+    def content(self) -> str:
+        return self._expression.content + self._member_access_postfix.content

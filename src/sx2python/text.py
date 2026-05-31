@@ -183,6 +183,10 @@ class Text:
     def is_prefix_array_postfix(self) -> bool:
         return self.is_prefix_square_bracket_open()
 
+    def is_prefix_member_access_postfix(self) -> bool:
+        a = self.next_char()
+        return SymbolEnum.DOT.is_prefix(a)
+
     def is_prefix_command_postfix(self) -> bool:
         return self.is_prefix_bracket_open()
 

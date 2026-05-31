@@ -106,7 +106,7 @@ class SymbolEnum(str, Enum):
 
     COMMA = ","
     SEMICOLON = ";"
-    DOT = ","
+    DOT = "."
 
     @property
     def symbol(self) -> str:
@@ -141,7 +141,8 @@ class SymbolGroupEnum(Enum):
                         SymbolEnum.SMALLER, SymbolEnum.SMALLER_EQUAL, SymbolEnum.GREATER,
                         SymbolEnum.GRATER_EQUAL, SymbolEnum.EQUAL, SymbolEnum.UNEQUAL})
     OP_ASSIGNMENT = frozenset({SymbolEnum.ASSIGN})
-    COMMAS = frozenset({SymbolEnum.COMMA,SymbolEnum.SEMICOLON,SymbolEnum.DOT})
+    COMMAS = frozenset({SymbolEnum.COMMA,SymbolEnum.SEMICOLON})
+    DOT = frozenset({SymbolEnum.DOT})
     BRACKET = frozenset({SymbolEnum.BRACKET_NORM_OPEN, SymbolEnum.BRACKET_NORM_CLOSE,
                          SymbolEnum.PARENTHESIS_BLOCK_OPEN, SymbolEnum.PARENTHESIS_BLOCK_CLOSE})
     SQUARE_BRACKET = frozenset({SymbolEnum.SQUARE_BRACKET_OPEN, SymbolEnum.SQUARE_BRACKET_CLOSE})

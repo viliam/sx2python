@@ -38,3 +38,21 @@ class TestExpressionsParsers(unittest.TestCase):
         result = ExpressionParser.i().read(text)
         self.assertEqual(ExpType.UNKNOWN, result.exp_type)
         self.assertEqual("func(1,2)", result.content)
+
+    def test_read_member_access(self):
+        text = Text(["obj.name"])
+        result = ExpressionParser.i().read(text)
+        self.assertEqual(ExpType.UNKNOWN, result.exp_type)
+        self.assertEqual("obj.name", result.content)
+
+    def test_read_chained_member_access(self):
+        text = Text(["a.b.c"])
+        result = ExpressionParser.i().read(text)
+        self.assertEqual(ExpType.UNKNOWN, result.exp_type)
+        self.assertEqual("a.b.c", result.content)
+
+    def test_read_member_access_with_command(self):
+        text = Text(["obj.method(1)"])
+        result = ExpressionParser.i().read(text)
+        self.assertEqual(ExpType.UNKNOWN, result.exp_type)
+        self.assertEqual("obj.method(1)", result.content)

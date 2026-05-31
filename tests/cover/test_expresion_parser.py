@@ -91,6 +91,39 @@ class TestExpressionsParsers(unittest.TestCase):
             (["arr[0 1]"], SxErrorType.UNCORRECTED_END_OF_EXPRESSION)
         ])
 
+    def test_read_member_access_positive(self):
+        self._do_the_test([
+            (["obj.name"], ExpType.UNKNOWN),
+            (["a.b.c"], ExpType.UNKNOWN),
+            (["a.b.c.d"], ExpType.UNKNOWN),
+            (["obj.method(1)"], ExpType.UNKNOWN),
+            (["obj.method(1, 2)"], ExpType.UNKNOWN),
+            (["obj.arr[0]"], ExpType.UNKNOWN),
+            (["arr[0].name"], ExpType.UNKNOWN),
+            (["func(1).name"], ExpType.UNKNOWN),
+            (["obj.a.b(1).c[0].d"], ExpType.UNKNOWN),
+            (["obj.value+1"], ExpType.INT),
+            (["obj.value+other.value"], ExpType.INT),
+            (["obj.x>obj.y"], ExpType.COMPARISON),
+            (["(obj.name)"], ExpType.UNKNOWN),
+            (["obj.a and obj.b"], ExpType.BOOL),
+        ])
+
+    def test_read_member_access_negative_eof(self):
+        self._do_the_test_negative([
+            (["obj."], SxErrorType.EXPECTED_TOKEN),
+        ])
+
+    def test_read_member_access_negative_incomplete_chain(self):
+        self._do_the_test_negative([
+            (["obj.name."], SxErrorType.EXPECTED_TOKEN),
+        ])
+
+    def test_read_member_access_negative_symbol(self):
+        self._do_the_test_negative([
+            (["obj.+name"], SxErrorType.EXPECTED_TOKEN),
+        ])
+
 
     def _do_the_test(self, cases):
         for lines, expected_type in cases:
