@@ -1,16 +1,14 @@
 import unittest
 
-from src.sx2python.common import SxError
-from src.sx2python.enums import SxErrorType
-from src.sx2python.position import Position
+from sx2python.common import SxError
+from sx2python.enums import SxErrorType
+from sx2python.position import Position
 
 
 class TestException(unittest.TestCase):
-
     def test_valid_message_creation(self):
         position = Position(4, 0)
         line = "Example line"
         result = SxError._make_message(SxErrorType.UNEXPECTED_PREFIX, position, line)
         expected = "UNEXPECTED_PREFIX  : Example line    \n char = p"
         self.assertEqual(expected, result)
-

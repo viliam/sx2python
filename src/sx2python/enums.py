@@ -1,21 +1,22 @@
 from enum import Enum, auto
-from typing import Optional, FrozenSet
+
 
 class SxErrorType(Enum):
-    UNCORRECTED_END_OF_EXPRESSION = auto()
+    INVALID_END_OF_EXPRESSION = auto()
     END_OF_FILE = auto()
     EXPECTED_INT = auto()
     UNEXPECTED_PREFIX = auto()
     EXPECTED_DATA_TYPE = auto()
     EXPECTED_BRACKET = auto()
     EXPECTED_OPERATOR = auto()
-    EXPECTED_OP_ASSIGMENT = auto()
+    EXPECTED_OP_ASSIGNMENT = auto()
     EXPECTED_TOKEN = auto()
     UNKNOWN_OPERATOR = auto()
 
 class ExpTypeWithPriority:
     def __init__(self, priority: int):
         self.priority = priority
+
 
 class ExpType(Enum):
     VOID = ExpTypeWithPriority(0)
@@ -44,7 +45,7 @@ class ReservedWordEnum(str, Enum):
         return self.value
 
     @staticmethod
-    def make_symbol(reserved_word: str) -> Optional["ReservedWordEnum"]:
+    def make_symbol(reserved_word: str) -> "ReservedWordEnum | None":
         try:
             return ReservedWordEnum(reserved_word)
         except ValueError:
@@ -63,12 +64,13 @@ class ReservedWordGroupEnum(Enum):
     INSTRUCTION_WORD = frozenset({ReservedWordEnum.RETURN, ReservedWordEnum.IF})
     DATA_VALUE = frozenset({ReservedWordEnum.VOID, ReservedWordEnum.TRUE, ReservedWordEnum.FALSE})
 
-    def __init__(self, members: FrozenSet[ReservedWordEnum]):
-        self.members: FrozenSet[ReservedWordEnum] = members
+    def __init__(self, members: frozenset[ReservedWordEnum]):
+        self.members: frozenset[ReservedWordEnum] = members
 
-    def contains(self, word: ReservedWordEnum) -> bool:
+    def contains(self, word: ReservedWordEnum | str) -> bool:
+        if isinstance(word, str):
+            word = ReservedWordEnum.make_symbol(word)
         return word in self.members
-
 
 
 class SymbolEnum(str, Enum):
@@ -91,7 +93,7 @@ class SymbolEnum(str, Enum):
     SMALLER = "<"
     GREATER = ">"
     SMALLER_EQUAL = "<="
-    GRATER_EQUAL = ">="
+    GREATER_EQUAL = ">="
     EQUAL = "=="
     UNEQUAL = "!="
 
@@ -116,7 +118,7 @@ class SymbolEnum(str, Enum):
         return self.value
 
     @staticmethod
-    def make_symbol(s: str) -> Optional["SymbolEnum"]:
+    def make_symbol(s: str) -> "SymbolEnum | None":
         try:
             return SymbolEnum(s)
         except ValueError:
@@ -127,39 +129,75 @@ class SymbolEnum(str, Enum):
             return False
         return self.value[0] == a[0]
 
+
 class SymbolGroupEnum(Enum):
-    OP_ARITH = frozenset({SymbolEnum.PLUS, SymbolEnum.MINUS, SymbolEnum.TIMES,
-                          SymbolEnum.MODULO, SymbolEnum.DIVIDE, SymbolEnum.FLOOR_DIVISION,
-                          SymbolEnum.EXPONENT})
+    OP_ARITH = frozenset(
+        {
+            SymbolEnum.PLUS,
+            SymbolEnum.MINUS,
+            SymbolEnum.TIMES,
+            SymbolEnum.MODULO,
+            SymbolEnum.DIVIDE,
+            SymbolEnum.FLOOR_DIVISION,
+            SymbolEnum.EXPONENT,
+        }
+    )
     OP_BOOL = frozenset({SymbolEnum.AND, SymbolEnum.AND_STRONG, SymbolEnum.OR, SymbolEnum.OR_STRONG})
-    OP_COMPARISON = frozenset({SymbolEnum.SMALLER, SymbolEnum.SMALLER_EQUAL, SymbolEnum.GREATER,
-                               SymbolEnum.GRATER_EQUAL, SymbolEnum.EQUAL, SymbolEnum.UNEQUAL})
-    OP_EXP = frozenset({SymbolEnum.PLUS, SymbolEnum.MINUS, SymbolEnum.TIMES,
-                        SymbolEnum.MODULO, SymbolEnum.DIVIDE, SymbolEnum.FLOOR_DIVISION,
-                        SymbolEnum.EXPONENT, SymbolEnum.AND,
-                        SymbolEnum.AND_STRONG, SymbolEnum.OR, SymbolEnum.OR_STRONG,
-                        SymbolEnum.SMALLER, SymbolEnum.SMALLER_EQUAL, SymbolEnum.GREATER,
-                        SymbolEnum.GRATER_EQUAL, SymbolEnum.EQUAL, SymbolEnum.UNEQUAL})
+    OP_COMPARISON = frozenset(
+        {
+            SymbolEnum.SMALLER,
+            SymbolEnum.SMALLER_EQUAL,
+            SymbolEnum.GREATER,
+            SymbolEnum.GREATER_EQUAL,
+            SymbolEnum.EQUAL,
+            SymbolEnum.UNEQUAL,
+        }
+    )
+    OP_EXP = frozenset(
+        {
+            SymbolEnum.PLUS,
+            SymbolEnum.MINUS,
+            SymbolEnum.TIMES,
+            SymbolEnum.MODULO,
+            SymbolEnum.DIVIDE,
+            SymbolEnum.FLOOR_DIVISION,
+            SymbolEnum.EXPONENT,
+            SymbolEnum.AND,
+            SymbolEnum.AND_STRONG,
+            SymbolEnum.OR,
+            SymbolEnum.OR_STRONG,
+            SymbolEnum.SMALLER,
+            SymbolEnum.SMALLER_EQUAL,
+            SymbolEnum.GREATER,
+            SymbolEnum.GREATER_EQUAL,
+            SymbolEnum.EQUAL,
+            SymbolEnum.UNEQUAL,
+        }
+    )
     OP_ASSIGNMENT = frozenset({SymbolEnum.ASSIGN})
-    COMMAS = frozenset({SymbolEnum.COMMA,SymbolEnum.SEMICOLON})
+    COMMAS = frozenset({SymbolEnum.COMMA, SymbolEnum.SEMICOLON})
     DOT = frozenset({SymbolEnum.DOT})
-    BRACKET = frozenset({SymbolEnum.BRACKET_NORM_OPEN, SymbolEnum.BRACKET_NORM_CLOSE,
-                         SymbolEnum.PARENTHESIS_BLOCK_OPEN, SymbolEnum.PARENTHESIS_BLOCK_CLOSE})
+    BRACKET = frozenset(
+        {
+            SymbolEnum.BRACKET_NORM_OPEN,
+            SymbolEnum.BRACKET_NORM_CLOSE,
+            SymbolEnum.PARENTHESIS_BLOCK_OPEN,
+            SymbolEnum.PARENTHESIS_BLOCK_CLOSE,
+        }
+    )
     SQUARE_BRACKET = frozenset({SymbolEnum.SQUARE_BRACKET_OPEN, SymbolEnum.SQUARE_BRACKET_CLOSE})
 
+    def __init__(self, members: frozenset[SymbolEnum]):
+        self._members: frozenset[SymbolEnum] = members
 
-    def __init__(self, members: FrozenSet[SymbolEnum]):
-        self._members: FrozenSet[SymbolEnum] = members
-
-    def contains(self, word: SymbolEnum) -> bool:
+    def contains(self, word: SymbolEnum | str) -> bool:
+        if isinstance(word, str):
+            word = SymbolEnum.make_symbol(word)
         return word in self.members
 
     def is_prefix(self, a: str) -> bool:
-        for sy in self.members:
-            if sy.is_prefix(a):
-                return True
-        return False
+        return any(sy.is_prefix(a) for sy in self.members)
 
     @property
-    def members(self) -> FrozenSet[SymbolEnum]:
+    def members(self) -> frozenset[SymbolEnum]:
         return self._members

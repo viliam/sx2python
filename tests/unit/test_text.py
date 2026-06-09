@@ -1,14 +1,13 @@
 from unittest import TestCase
 
-from src.sx2python.common import SxError
-from src.sx2python.enums import SxErrorType
-from src.sx2python.position import Position
-from src.sx2python.text import Text
+from sx2python.common import SxError
+from sx2python.enums import SxErrorType
+from sx2python.position import Position
+from sx2python.text import Text
 
 
 class TestText(TestCase):
-
-# ----------------------------------------------  next_char_position
+    # ----------------------------------------------  next_char_position
     def test_next_char_position_simple_text(self):
         text = Text(["Hello", "World"])
         result = text.next_char_position()
@@ -28,7 +27,7 @@ class TestText(TestCase):
         self.assertEqual(result.x, 0)
         self.assertEqual(result.y, 2)
 
-# ----------------------------------------------  is_valid_position
+    # ----------------------------------------------  is_valid_position
     def test_is_valid_position_incorrect(self):
         positions = [
             ((0, -1), "y_negative"),
@@ -44,8 +43,7 @@ class TestText(TestCase):
         self.assertTrue(Text(["la"])._is_valid_position(0, 0))
         self.assertTrue(Text(["la", "lo"])._is_valid_position(1, 1))
 
-
-# ----------------------------------------------  next_char
+    # ----------------------------------------------  next_char
     def test_next_char_simple_text(self):
         text = Text(["    Hello", "World"])
         result = text.next_char()
@@ -59,7 +57,7 @@ class TestText(TestCase):
         with self.assertRaises(SxError) as context:
             text.next_char()
 
-        self.assertEqual(SxErrorType.END_OF_FILE, context.exception._typ)
+        self.assertEqual(SxErrorType.END_OF_FILE, context.exception.typ)
 
     # ----------------------------------------------  _look_ahead
     def test_look_ahead_finds_word(self):
@@ -80,7 +78,7 @@ class TestText(TestCase):
 
     def test_look_ahead_non_word_character(self):
         text = Text(["Test1@Word"])
-        text.position= Position(5,0)
+        text.position = Position(5, 0)
         result = text.look_ahead()
         self.assertEqual("", result)
 

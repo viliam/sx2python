@@ -1,24 +1,22 @@
-from abc import abstractmethod, ABC
+from abc import ABC, abstractmethod
 
-from src.sx2python.enums import ExpType
-from src.sx2python.position import Position
-from src.sx2python.words.symbol import Bracket, Operator, Symbol
-from src.sx2python.words.word import WordABC, Word
+from sx2python.enums import ExpType
+from sx2python.position import Position
+from sx2python.words.symbol import Bracket, Operator, Symbol
+from sx2python.words.word import Word, WordABC
 
 
 class ExpressionABC(WordABC):
-
     @property
     @abstractmethod
-    def exp_type(self) -> ExpType:
-        pass
+    def exp_type(self) -> ExpType: ...
 
     # @abstractmethod
     # def visit(self, visitor):
     #     pass
 
-class WordExpression(ExpressionABC, ABC):
 
+class WordExpression(ExpressionABC, ABC):
     def __init__(self, word: Word):
         super().__init__(word.position)
         self._content = word.content
@@ -29,14 +27,13 @@ class WordExpression(ExpressionABC, ABC):
 
 
 class Variable(WordExpression):
-
     def __init__(self, word: Word):
         super().__init__(word)
-        self._expType = ExpType.UNKNOWN
+        self._exp_type = ExpType.UNKNOWN
 
     @property
     def exp_type(self) -> ExpType:
-        return self._expType
+        return self._exp_type
 
 
 class Parameters(WordABC):
@@ -46,7 +43,7 @@ class Parameters(WordABC):
 
     @property
     def content(self) -> str:
-        return ",".join([p.content for p in self._parameters])
+        return ",".join(p.content for p in self._parameters)
 
     @property
     def parameters(self) -> list[ExpressionABC]:
@@ -54,7 +51,6 @@ class Parameters(WordABC):
 
 
 class CommandPostfix(WordABC):
-
     def __init__(self, bracket_open: Bracket, parameters: Parameters, bracket_close: Bracket):
         super().__init__(bracket_open.position)
         self._bracket_open = bracket_open
@@ -71,7 +67,6 @@ class CommandPostfix(WordABC):
 
 
 class Command(ExpressionABC):
-
     def __init__(self, expression: ExpressionABC, command_postfix: CommandPostfix):
         super().__init__(expression.position)
         self._expression = expression
@@ -87,18 +82,16 @@ class Command(ExpressionABC):
 
 
 class DataType(WordExpression):
-
     def __init__(self, word: Word):
         super().__init__(word)
-        self._expType = ExpType.VOID
+        self._exp_type = ExpType.VOID
 
     @property
     def exp_type(self) -> ExpType:
-        return self._expType
+        return self._exp_type
 
 
 class Integer(WordExpression):
-
     def __init__(self, integer: int, word: Word):
         super().__init__(word)
         self._integer = integer
@@ -113,7 +106,6 @@ class Integer(WordExpression):
 
 
 class Expression(ExpressionABC):
-
     def __init__(self, v1: ExpressionABC, op: Operator, v2: ExpressionABC):
         super().__init__(v1.position)
         self._v1 = v1
@@ -122,12 +114,7 @@ class Expression(ExpressionABC):
 
     @property
     def exp_type(self) -> ExpType:
-        return max(
-            self._v1.exp_type,
-            self._v2.exp_type,
-            self._op.exp_type,
-            key = lambda x: x.value.priority
-        )
+        return max(self._v1.exp_type, self._v2.exp_type, self._op.exp_type, key=lambda x: x.value.priority)
 
     @property
     def content(self) -> str:
@@ -135,7 +122,6 @@ class Expression(ExpressionABC):
 
 
 class BracketExpression(ExpressionABC):
-
     def __init__(self, z1: Bracket, expression: ExpressionABC, z2: Bracket):
         super().__init__(z1.position)
         self._z1 = z1
@@ -151,7 +137,6 @@ class BracketExpression(ExpressionABC):
         return self._z1.content + self._expression.content + self._z2.content
 
 class ArrayPostfix(ExpressionABC):
-
     def __init__(self, bracket_open: Bracket, elements: list[ExpressionABC], bracket_close: Bracket):
         super().__init__(bracket_open.position)
         self._bracket_open = bracket_open
@@ -168,12 +153,11 @@ class ArrayPostfix(ExpressionABC):
 
     @property
     def content(self) -> str:
-        elements_str = ",".join([e.content for e in self._elements])
+        elements_str = ",".join(e.content for e in self._elements)
         return self._bracket_open.content + elements_str + self._bracket_close.content
 
 
 class Array(ExpressionABC):
-
     def __init__(self, expression: ExpressionABC, array_postfix: ArrayPostfix):
         super().__init__(expression.position)
         self._expression = expression
@@ -187,8 +171,8 @@ class Array(ExpressionABC):
     def content(self) -> str:
         return self._expression.content + self.array_postfix.content
 
-class MemberAccessPostfix(WordABC):
 
+class MemberAccessPostfix(WordABC):
     def __init__(self, dot: "Symbol", name: Word):
         super().__init__(dot.position)
         self._dot = dot
@@ -204,7 +188,6 @@ class MemberAccessPostfix(WordABC):
 
 
 class MemberAccess(ExpressionABC):
-
     def __init__(self, expression: ExpressionABC, member_access_postfix: MemberAccessPostfix):
         super().__init__(expression.position)
         self._expression = expression

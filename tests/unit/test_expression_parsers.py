@@ -1,32 +1,27 @@
 import unittest
 
-from src.sx2python.common import SxError
-from src.sx2python.enums import SxErrorType, ExpType
-from src.sx2python.parsers.expresions_parsers import ExpressionParser, IntegerParser, SimpleExpressionParser
-from src.sx2python.text import Text
+from sx2python.common import SxError
+from sx2python.enums import ExpType, SxErrorType
+from sx2python.parsers.expression_parsers import ExpressionParser, IntegerParser, SimpleExpressionParser
+from sx2python.text import Text
+
 
 class TestExpressionsParsers(unittest.TestCase):
-
     def test_read_valid_integer(self):
         text = Text(["123"])
         result = SimpleExpressionParser.i().read(text)
         self.assertEqual(ExpType.INT, result.exp_type)
 
-
     def test_read_invalid_integer_raises_error(self):
-        text = Text(["abc"])  #not an integer
+        text = Text(["abc"])  # not an integer
 
         with self.assertRaises(SxError) as context:
             IntegerParser.i().read(text)
 
-        self.assertEqual(SxErrorType.EXPECTED_INT, context.exception._typ)
-
+        self.assertEqual(SxErrorType.EXPECTED_INT, context.exception.typ)
 
     def test_read_simple_expression(self):
-        positive_cases = {
-            "23":   ExpType.INT,
-            "ahoj": ExpType.UNKNOWN
-        }
+        positive_cases = {"23": ExpType.INT, "ahoj": ExpType.UNKNOWN}
         for word, expected_type in positive_cases.items():
             with self.subTest(word):
                 text = Text([word])

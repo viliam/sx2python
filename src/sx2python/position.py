@@ -11,8 +11,3 @@ class Position:
 
     def __str__(self) -> str:
         return f"({self.x},{self.y})"
-
-    @classmethod
-    def create(cls, pos: "Position") -> "Position":
-        return cls(pos.x, pos.y)
-
