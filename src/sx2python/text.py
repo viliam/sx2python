@@ -1,7 +1,8 @@
 from collections.abc import Callable
 
 from sx2python.common import SxError
-from sx2python.enums import ReservedWordEnum, ReservedWordGroupEnum, SxErrorType, SymbolEnum, SymbolGroupEnum
+from sx2python.enums import ReservedWordEnum, ReservedWordGroupEnum, SxErrorType
+from sx2python.words.symbol import BracketKind, DotKind, OperatorGroup, SeparatorKind
 from sx2python.position import Position
 
 
@@ -137,31 +138,31 @@ class Text:
     def is_prefix_operator(self) -> bool:
         a = self.next_char_in_expression()
         return (
-            SymbolGroupEnum.OP_COMPARISON.is_prefix(a)
-            or SymbolGroupEnum.OP_ARITH.is_prefix(a)
-            or SymbolGroupEnum.OP_ASSIGNMENT.is_prefix(a)
-            or SymbolGroupEnum.OP_BOOL.is_prefix(a)
+            OperatorGroup.COMPARISON.is_prefix(a)
+            or OperatorGroup.ARITHMETIC.is_prefix(a)
+            or OperatorGroup.ASSIGNMENT.is_prefix(a)
+            or OperatorGroup.BOOLEAN.is_prefix(a)
         )
 
     def is_prefix_bracket_open(self) -> bool:
         a = self.next_char()
-        return SymbolEnum.BRACKET_NORM_OPEN.is_prefix(a)
+        return BracketKind.ROUND_OPEN.is_prefix(a)
 
     def is_prefix_bracket_closed(self) -> bool:
         a = self.next_char()
-        return SymbolEnum.BRACKET_NORM_CLOSE.is_prefix(a)
+        return BracketKind.ROUND_CLOSE.is_prefix(a)
 
     def is_prefix_square_bracket_open(self) -> bool:
         a = self.next_char()
-        return SymbolEnum.SQUARE_BRACKET_OPEN.is_prefix(a)
+        return BracketKind.SQUARE_OPEN.is_prefix(a)
 
     def is_prefix_square_bracket_closed(self) -> bool:
         a = self.next_char()
-        return SymbolEnum.SQUARE_BRACKET_CLOSE.is_prefix(a)
+        return BracketKind.SQUARE_CLOSE.is_prefix(a)
 
     def is_prefix_comma(self) -> bool:
         a = self.next_char_in_expression()
-        return SymbolGroupEnum.COMMAS.is_prefix(a)
+        return SeparatorKind.COMMA.is_prefix(a)
 
     def is_prefix_variable(self) -> bool:
         return self._is_named_prefix(lambda word: not ReservedWordEnum.is_word(word))
@@ -180,7 +181,7 @@ class Text:
 
     def is_prefix_member_access_postfix(self) -> bool:
         a = self.next_char()
-        return SymbolEnum.DOT.is_prefix(a)
+        return DotKind.DOT.is_prefix(a)
 
     def is_prefix_command_postfix(self) -> bool:
         return self.is_prefix_bracket_open()

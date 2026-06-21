@@ -2,18 +2,31 @@ from abc import ABC
 from typing import ClassVar, TypeVar
 
 from sx2python.common import SxError
-from sx2python.enums import SxErrorType, SymbolEnum, SymbolGroupEnum
+from sx2python.enums import SxErrorType
 from sx2python.parsers.parser import SxParser
 from sx2python.position import Position
 from sx2python.text import Text
-from sx2python.words.symbol import Bracket, OpAssignment, Operator, Symbol
+from sx2python.words.symbol import (
+    Bracket,
+    BracketKind,
+    CloseBracket,
+    Dot,
+    DotKind,
+    OpenBracket,
+    Operator,
+    OperatorKind,
+    Separator,
+    SeparatorKind,
+    Symbol,
+    SymbolKind,
+)
 
 E = TypeVar("E", bound=Symbol)
+K = TypeVar("K", bound=SymbolKind)
 
 
 class SymbolAbstractParser(SxParser[E], ABC):
-    symbol_group: ClassVar[SymbolGroupEnum]
-    symbol_type: ClassVar[type[E]]
+    symbols: ClassVar[set[SymbolKind]]
     exception_type: ClassVar[SxErrorType]
 
     def _next_char_position(self, text: Text):
@@ -22,71 +35,91 @@ class SymbolAbstractParser(SxParser[E], ABC):
     def read(self, text: Text) -> E:
         try:
             position = self._next_char_position(text)
-            s_symbol = self._take_symbol(text)
-            e_symbol = SymbolEnum.make_symbol(s_symbol)
-            return self.create(position, e_symbol)
+            kind = self._take_symbol(text)
+            return self.create(position, kind)
         except SxError as ex:
             raise SxError.create(ex.typ, text.position, text.line) from ex
 
-    def create(self, position: Position, enum: SymbolEnum | None) -> E:
-        if enum is None:
-            raise SxError.create(self.exception_type, position, "")
-        return self.symbol_type(position, enum)
+    def create(self, position: Position, kind: SymbolKind) -> E:
+        raise NotImplementedError
 
-    def _take_symbol(self, text: Text) -> str:
+    def _take_symbol(self, text: Text) -> SymbolKind:
         s = text.take_end_of_line()
-        # Sort symbols by length in descending order to find the longest match first.
-        symbols = sorted(self.symbol_group.members, key=lambda symbol: len(symbol.value), reverse=True)
+        symbols_sorted = sorted(self.symbols, key=lambda sk: len(sk.token), reverse=True)
 
-        for sym in symbols:
-            if s.startswith(sym):
-                text.position = text.position.add_x(len(sym))
-                return sym.value
+        for sk in symbols_sorted:
+            if s.startswith(sk.token):
+                text.position = text.position.add_x(len(sk.token))
+                return sk
 
         raise SxError.create(self.exception_type, text.position, text.line)
 
 
 class BracketParser(SymbolAbstractParser[Bracket]):
     _instance = None
-    symbol_group = SymbolGroupEnum.BRACKET
-    symbol_type = Bracket
+    symbols = set(BracketKind)
     exception_type = SxErrorType.EXPECTED_BRACKET
+
+    def create(self, position: Position, kind: SymbolKind) -> Bracket:
+        match kind:
+            case BracketKind.ROUND_OPEN | BracketKind.SQUARE_OPEN | BracketKind.CURLY_OPEN:
+                return OpenBracket(position, kind)
+            case BracketKind.ROUND_CLOSE | BracketKind.SQUARE_CLOSE | BracketKind.CURLY_CLOSE:
+                return CloseBracket(position, kind)
+            case _:
+                raise SxError.create(self.exception_type, position, "")
 
 
 class OperatorExpressionParser(SymbolAbstractParser[Operator]):
     _instance = None
-    symbol_group = SymbolGroupEnum.OP_EXP
-    symbol_type = Operator
+    symbols = set(OperatorKind)
     exception_type = SxErrorType.EXPECTED_OPERATOR
 
     def _next_char_position(self, text: Text):
         return text.next_char_position_in_expression()
 
+    def create(self, position: Position, kind: SymbolKind) -> Operator:
+        return Operator(position, kind)
 
-class CommaParser(SymbolAbstractParser[Symbol]):
+
+class CommaParser(SymbolAbstractParser[Separator]):
     _instance = None
-    symbol_group = SymbolGroupEnum.COMMAS
-    symbol_type = Symbol
+    symbols = {SeparatorKind.COMMA}
     exception_type = SxErrorType.EXPECTED_TOKEN
+
+    def create(self, position: Position, kind: SymbolKind) -> Separator:
+        return Separator(position, kind)
 
 
 class SquareBracketParser(SymbolAbstractParser[Bracket]):
     _instance = None
-    symbol_group = SymbolGroupEnum.SQUARE_BRACKET
-    symbol_type = Bracket
+    symbols = {BracketKind.SQUARE_OPEN, BracketKind.SQUARE_CLOSE}
     exception_type = SxErrorType.EXPECTED_BRACKET
 
+    def create(self, position: Position, kind: SymbolKind) -> Bracket:
+        match kind:
+            case BracketKind.SQUARE_OPEN:
+                return OpenBracket(position, kind)
+            case BracketKind.SQUARE_CLOSE:
+                return CloseBracket(position, kind)
+            case _:
+                raise SxError.create(self.exception_type, position, "")
 
-class DotParser(SymbolAbstractParser[Symbol]):
+
+class DotParser(SymbolAbstractParser[Dot]):
     _instance = None
-    symbol_group = SymbolGroupEnum.DOT
-    symbol_type = Symbol
+    symbols = set(DotKind)
     exception_type = SxErrorType.EXPECTED_TOKEN
 
+    def create(self, position: Position, kind: SymbolKind) -> Dot:
+        return Dot(position, kind)
 
-class AssignmentParser(SymbolAbstractParser[OpAssignment]):
+
+class AssignmentParser(SymbolAbstractParser[Operator]):
     _instance = None
-    symbol_group = SymbolGroupEnum.OP_ASSIGNMENT
-    symbol_type = OpAssignment
+    symbols = {OperatorKind.ASSIGN}
     exception_type = SxErrorType.EXPECTED_OP_ASSIGNMENT
+
+    def create(self, position: Position, kind: SymbolKind) -> Operator:
+        return Operator(position, kind)
 

@@ -2,12 +2,12 @@ from __future__ import annotations
 
 from sx2python.words.expressions import ExpressionABC
 from sx2python.words.statements.statements import StatementABC
-from sx2python.words.symbol import OpAssignment
+from sx2python.words.symbol import Operator
 from sx2python.words.word import Word
 
 
 class Assign(StatementABC):
-    def __init__(self, target: NameTarget, op_assign: OpAssignment, value: ExpressionABC):
+    def __init__(self, target: NameTarget, op_assign: Operator, value: ExpressionABC):
         super().__init__(target.position)
         self._target = target
         self._op_assign = op_assign
