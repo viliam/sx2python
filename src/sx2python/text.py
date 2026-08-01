@@ -29,50 +29,61 @@ class Text:
     def line_at(self, row: int) -> str:
         return self._lines[row] if 0 <= row < len(self._lines) else ""
 
-    def next_char_position(self) -> Position | None:
-        """Move cursor to a next not empty character"""
-        position = self._position
-        x = position.x
-        y = position.y
+    def next_char_position(self):
+        y = self.position.y
+        x = self.position.x
 
-        for y, line in enumerate(self._lines, start=position.y):
-            if len(line[x:].lstrip()) > 0:
-                x = len(line) - len(line[x:].lstrip())
-                break
-            else:
-                x = 0
-                y += 1
+        while 0 <= y < len(self._lines):
+            offset = self._next_char_position_at_line(x, y)
 
-        if not self._is_valid_position(x, y):
-            return None
+            if offset != -1:
+                self.position = Position(x + offset, y)
+                return self.position
 
-        self.position = Position(x, y)
-        return self.position
+            y += 1
+            x = 0
+
+        return None
+
+    def _next_char_position_at_line(self, x: int, y: int) -> int:
+        tail = self._lines[y][x:]
+        offset = next(
+            (i for i, char in enumerate(tail) if not char.isspace()),
+            -1
+        )
+        return offset
 
     def next_char_position_in_expression(self) -> Position | None:
-        """Move cursor to a next not empty character"""
-        position = self._position
-        x = position.x
-        y = position.y
+        """Move cursor to the next non-whitespace character inside an expression."""
+        x = self._position.x
 
-        for y, line in enumerate(self._lines, start=position.y):
+        for y, line in enumerate(self._lines[self._position.y:], start=self._position.y):
             tail = line[x:].lstrip()
-            if len(tail) > 0:
-                if tail == "\\":
-                    x = 0
-                else:
-                    x = len(line) - len(line[x:].lstrip())
-                    break
-            else:
-                if self._open_brackets == 0:
-                    raise SxError(SxErrorType.EXPECTED_TOKEN, self._lines[y], self._position)
+
+            if not tail:
+                self._ensure_expression_can_continue(y)
                 x = 0
+                continue
 
-        if not self._is_valid_position(x, y):
-            return None
+            if tail == "\\":
+                x = 0
+                continue
 
-        self.position = Position(x, y)
-        return self.position
+            offset = self._next_char_position_at_line(x, y)
+            if offset != -1:
+                self.position = Position(x + offset, y)
+                return self.position
+
+        return None
+
+    def _ensure_expression_can_continue(self, line_index: int) -> None:
+        if self._open_brackets == 0:
+            raise SxError(
+                SxErrorType.EXPECTED_TOKEN,
+                self._lines[line_index],
+                self._position,
+            )
+
 
     def _is_valid_position(self, x: int, y: int) -> bool:
         if y < 0 or y >= len(self._lines):
