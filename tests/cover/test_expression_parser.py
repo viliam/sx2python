@@ -121,19 +121,7 @@ class TestExpressionsParsers(unittest.TestCase):
         self._do_the_test_negative(
             [
                 (["obj."], SxErrorType.EXPECTED_TOKEN),
-            ]
-        )
-
-    def test_read_member_access_negative_incomplete_chain(self):
-        self._do_the_test_negative(
-            [
                 (["obj.name."], SxErrorType.EXPECTED_TOKEN),
-            ]
-        )
-
-    def test_read_member_access_negative_symbol(self):
-        self._do_the_test_negative(
-            [
                 (["obj.+name"], SxErrorType.EXPECTED_TOKEN),
             ]
         )
