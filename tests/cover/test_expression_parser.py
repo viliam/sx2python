@@ -131,7 +131,7 @@ class TestExpressionsParsers(unittest.TestCase):
             with self.subTest(lines):
                 text = Text(lines)
                 try:
-                    result = ExpressionParser.i().read(text)
+                    result = ExpressionParser().read(text)
                     self.assertEqual(expected_type, result.exp_type)
                 except SxError as e:
                     self.fail(f"Unexpected exception: {e}\nText: {text.line}")
@@ -142,7 +142,7 @@ class TestExpressionsParsers(unittest.TestCase):
                 text = Text(lines)
                 try:
                     with self.assertRaises(SxError) as context:
-                        ExpressionParser.i().read(text)
+                        ExpressionParser().read(text)
 
                     ex = context.exception
                     self.assertEqual(expected_type, ex.typ, str(ex))

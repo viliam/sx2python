@@ -37,14 +37,14 @@ class TestWordParser(unittest.TestCase):
         PositiveTest(
             self,
             {"lines": ["Hello"], "expected_position": Position(5, 0), "expected_word_content": "Hello"},
-            lambda: WordParser.i(),
+            lambda: WordParser(),
         ).do_the_test()
 
     def test_read_multiple_words(self):
         PositiveTest(
             self,
             {"lines": ["Hello World"], "expected_position": Position(5, 0), "expected_word_content": "Hello"},
-            lambda: WordParser.i(),
+            lambda: WordParser(),
         ).do_the_test()
 
     def test_read_second_word(self):
@@ -57,7 +57,7 @@ class TestWordParser(unittest.TestCase):
                 "expected_word_position": Position(6, 0),
                 "expected_word_content": "World",
             },
-            lambda: WordParser.i(),
+            lambda: WordParser(),
         ).do_the_test()
 
     def test_read_handles_leading_whitespace(self):
@@ -69,7 +69,7 @@ class TestWordParser(unittest.TestCase):
                 "expected_word_position": Position(3, 0),
                 "expected_word_content": "Hello",
             },
-            lambda: WordParser.i(),
+            lambda: WordParser(),
         ).do_the_test()
 
     def test_read_empty_text(self):
@@ -77,6 +77,6 @@ class TestWordParser(unittest.TestCase):
         text = Text([""])
 
         with self.assertRaises(SxError) as context:
-            WordParser.i().read(text)
+            WordParser().read(text)
 
         self.assertEqual(SxErrorType.EXPECTED_TOKEN, context.exception.typ)

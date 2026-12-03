@@ -1,3 +1,4 @@
+from abc import abstractmethod, ABC
 from enum import Enum
 from typing import Protocol, runtime_checkable
 
@@ -16,6 +17,8 @@ class SymbolKind(Protocol):
 
 class _SymbolKindMixin:
     """Provides default is_prefix for Enum-based SymbolKind implementations."""
+
+    token: str
 
     def is_prefix(self, value: str) -> bool:
         return len(value) > 0 and self.token.startswith(value)
@@ -163,3 +166,28 @@ class OpenBracket(Bracket):
 class CloseBracket(Bracket):
     def __init__(self, position: Position, kind: BracketKind):
         super().__init__(position, kind)
+
+class AssigmentKind(_SymbolKindMixin, Enum):
+    ROUND_OPEN = "("
+
+    # =  Assign 
+    # +=  AddAssign
+    # -=  SubAssign
+    # *=  MulAssign
+    # /=  DivAssign
+    # //=  FloorDivAssign
+    # %=  ModAssign
+    # **=  PowAssign
+    # &=  BitAndAssign
+    # |=  BitOrAssign
+    # ^=  BitXorAssign
+    # <<=  ShlAssign
+    # >>=  ShrAssign
+    # :=  NamedExpr / WalrusAssign
+
+    def __init__(self, token: str):
+        self._token = token
+
+    @property
+    def token(self) -> str:
+        return self._token

@@ -68,7 +68,7 @@ class PrefixMixin:
         position = self.position
         try:
             self.next_char_position()
-            word = self.look_ahead()
+            word = self.peek_word()
 
             self.position = self.position.add_x(len(word))
             return is_prefix(word)

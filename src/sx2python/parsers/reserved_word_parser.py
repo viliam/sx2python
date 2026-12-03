@@ -12,6 +12,7 @@ E = TypeVar("E", bound=Word)
 
 
 class ReservedWordAbstractParser(SxParser[E]):
+
     def read(self, text: Text) -> E:
         word = WordParser.i().read(text).content
         if not self.reserved_word.contains(word):

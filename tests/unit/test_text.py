@@ -59,27 +59,27 @@ class TestText(TestCase):
 
         self.assertEqual(SxErrorType.END_OF_FILE, context.exception.typ)
 
-    # ----------------------------------------------  _look_ahead
-    def test_look_ahead_finds_word(self):
+    # ----------------------------------------------  _peek_word
+    def test_peek_word_finds_word(self):
         text = Text(["TestWord example"])
-        result = text.look_ahead()
+        result = text.peek_word()
         self.assertEqual("TestWord", result)
 
-    def test_look_ahead_empty_string(self):
+    def test_peek_word_empty_string(self):
         text = Text([""])
-        result = text.look_ahead()
+        result = text.peek_word()
         self.assertEqual("", result)
 
-    def test_look_ahead_start_index_beyond_length(self):
+    def test_peek_word_start_index_beyond_length(self):
         text = Text(["ShortWord"])
         text.position = Position(len("ShortWord"), 0)
-        result = text.look_ahead()
+        result = text.peek_word()
         self.assertEqual("", result)
 
-    def test_look_ahead_non_word_character(self):
+    def test_peek_word_non_word_character(self):
         text = Text(["Test1@Word"])
         text.position = Position(5, 0)
-        result = text.look_ahead()
+        result = text.peek_word()
         self.assertEqual("", result)
 
     # ----------------------------------------------  _find_end_of_word

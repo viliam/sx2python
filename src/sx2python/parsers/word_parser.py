@@ -14,7 +14,7 @@ class WordParser(SxParser[Word]):
         self._next_char_position(text)
         position = text.position
         begin_x = position.x
-        word = text.look_ahead()
+        word = text.peek_word()
 
         if not word:
             raise SxError.create(SxErrorType.EXPECTED_TOKEN, text.position, text.line)

@@ -56,7 +56,7 @@ class SymbolAbstractParser(SxParser[E], ABC):
 
 
 class BracketParser(SymbolAbstractParser[Bracket]):
-    _instance = None
+
     symbols = set(BracketKind)
     exception_type = SxErrorType.EXPECTED_BRACKET
 
@@ -71,7 +71,7 @@ class BracketParser(SymbolAbstractParser[Bracket]):
 
 
 class OperatorExpressionParser(SymbolAbstractParser[Operator]):
-    _instance = None
+
     symbols = set(OperatorKind)
     exception_type = SxErrorType.EXPECTED_OPERATOR
 
@@ -83,7 +83,7 @@ class OperatorExpressionParser(SymbolAbstractParser[Operator]):
 
 
 class CommaParser(SymbolAbstractParser[Separator]):
-    _instance = None
+
     symbols = {SeparatorKind.COMMA}
     exception_type = SxErrorType.EXPECTED_TOKEN
 
@@ -92,7 +92,7 @@ class CommaParser(SymbolAbstractParser[Separator]):
 
 
 class SquareBracketParser(SymbolAbstractParser[Bracket]):
-    _instance = None
+
     symbols = {BracketKind.SQUARE_OPEN, BracketKind.SQUARE_CLOSE}
     exception_type = SxErrorType.EXPECTED_BRACKET
 
@@ -107,7 +107,7 @@ class SquareBracketParser(SymbolAbstractParser[Bracket]):
 
 
 class DotParser(SymbolAbstractParser[Dot]):
-    _instance = None
+
     symbols = set(DotKind)
     exception_type = SxErrorType.EXPECTED_TOKEN
 
@@ -116,7 +116,7 @@ class DotParser(SymbolAbstractParser[Dot]):
 
 
 class AssignmentParser(SymbolAbstractParser[Operator]):
-    _instance = None
+
     symbols = {OperatorKind.ASSIGN}
     exception_type = SxErrorType.EXPECTED_OP_ASSIGNMENT
 
