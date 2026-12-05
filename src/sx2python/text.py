@@ -1,4 +1,5 @@
-from collections.abc import Callable
+from collections.abc import Callable, Generator
+from contextlib import contextmanager
 
 from sx2python.common import SxError
 from sx2python.enums import SxErrorType
@@ -28,6 +29,15 @@ class Text(PrefixMixin):
 
     def line_at(self, row: int) -> str:
         return self._lines[row] if 0 <= row < len(self._lines) else ""
+
+    @contextmanager
+    def lookahead(self) -> Generator[None, None, None]:
+        """Temporarily save the current position and restore it after the block."""
+        saved_position = self.position
+        try:
+            yield
+        finally:
+            self.position = saved_position
 
     def next_char_position(self):
         y = self.position.y
@@ -98,14 +108,12 @@ class Text(PrefixMixin):
 
     def _next_char(self, lambda_next_char: Callable[[], Position]) -> str:
         """Move position to the next character, read that character, and return a position"""
-        actual = self._position
-        lambda_next_char()
-        self.ensure_not_eof()
+        with self.lookahead():
+            lambda_next_char()
+            self.ensure_not_eof()
 
-        x, y = self._position.x, self._position.y
-        p = self._lines[y][x]  # take a look and
-        self._position = actual  # move position back
-        return p
+            x, y = self.position.x, self.position.y
+            return self._lines[y][x]
 
     # reads a word from the text without moving the position
     def peek_word(self) -> str:
@@ -130,11 +138,8 @@ class Text(PrefixMixin):
         return self._lines[y][x:]
 
     def is_end_of_file(self) -> bool:
-        position = self.position
-        try:
+        with self.lookahead():
             return self.next_char_position() is None
-        finally:
-            self.position = position
 
     def ensure_not_eof(self):
         if self.is_end_of_file():

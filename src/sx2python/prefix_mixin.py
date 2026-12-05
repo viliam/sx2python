@@ -65,12 +65,9 @@ class PrefixMixin:
         if not self.is_prefix_letter():
             return False
 
-        position = self.position
-        try:
+        with self.lookahead():
             self.next_char_position()
             word = self.peek_word()
 
             self.position = self.position.add_x(len(word))
             return is_prefix(word)
-        finally:
-            self.position = position
