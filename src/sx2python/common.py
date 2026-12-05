@@ -12,27 +12,23 @@ class SxError(Exception):
     def typ(self) -> SxErrorType:
         return self._typ
 
-    @classmethod
-    def create_no_msg(cls, typ: SxErrorType, position: Position) -> "SxError":
-        return cls(typ, str(typ), position)
+    @staticmethod
+    def at(text: "Text", typ: SxErrorType, message: str | None = None) -> "SxError":
+        """Create an error at the current position in the texts."""
+        return SxError.at_position(text.position, typ, text.line, message)
 
-    @classmethod
-    def create(cls, typ: SxErrorType, position: Position, line: str) -> "SxError":
-        return cls.create_with_message(typ, None, position, line)
-
-    @classmethod
-    def create_with_message(cls, typ: SxErrorType, message: str | None, position: Position, line: str) -> "SxError":
+    @staticmethod
+    def at_position(position: Position, typ: SxErrorType, line: str = "", message: str | None = None) -> "SxError":
+        """Creates an error at a specific position with an optional line context."""
         if message is None:
-            message = cls._make_message(typ, position, line)
-
-        return cls(typ, message, position)
-
-    @classmethod
-    def create_with_position(cls, typ: SxErrorType, position: Position) -> "SxError":
-        return cls(typ, str(typ), position)
+            message = SxError._make_message(typ, position, line)
+        return SxError(typ, message, position)
 
     @staticmethod
     def _make_message(typ: SxErrorType, position: Position, line: str) -> str:
+        if not line:
+            return f"{typ.name} na pozícii {position}"
+
         col = position.x
         a_char = line[col] if len(line) > col else " "
 
@@ -43,3 +39,5 @@ class SxError(Exception):
         if self._position is not None:
             return f"{base}  \n row = {self._position.y} ,   column = {self._position.x}"
         return base
+
+

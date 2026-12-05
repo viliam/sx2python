@@ -143,5 +143,5 @@ class Text(PrefixMixin):
 
     def ensure_not_eof(self):
         if self.is_end_of_file():
-            raise SxError.create_no_msg(SxErrorType.END_OF_FILE, self.position)
+            raise SxError.at_position(self.position, SxErrorType.END_OF_FILE)
 

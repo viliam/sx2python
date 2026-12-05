@@ -32,7 +32,7 @@ class IntegerParser(SxParser[Integer]):
         int_word = WordExpressionParser().read(text)
         a_int = int_word.content
         if not a_int.isdigit():
-            raise SxError.create(SxErrorType.EXPECTED_INT, text.position, text.line)
+            raise SxError.at(text, SxErrorType.EXPECTED_INT)
 
         return Integer(int(a_int), int_word)
 
@@ -64,7 +64,7 @@ class SimpleExpressionParser(SxParser[ExpressionABC]):
             return IntegerParser().read(text)
         if text.is_prefix_variable():
             return VariableParser().read(text)
-        raise SxError.create(SxErrorType.UNEXPECTED_PREFIX, text.position, text.line)
+        raise SxError.at(text, SxErrorType.UNEXPECTED_PREFIX)
 
 class CommandPostfixParser(SxParser[CommandPostfix]):
 
@@ -144,7 +144,7 @@ class ExpressionParser(SxParser[ExpressionABC]):
             and not text.is_prefix_square_bracket_closed()
             and not text.is_prefix_member_access_postfix()
         ):
-            raise SxError.create(SxErrorType.INVALID_END_OF_EXPRESSION, text.position, text.line)
+            raise SxError.at(text, SxErrorType.INVALID_END_OF_EXPRESSION)
 
         return expr
 

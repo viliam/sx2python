@@ -167,7 +167,7 @@ class CloseBracket(Bracket):
     def __init__(self, position: Position, kind: BracketKind):
         super().__init__(position, kind)
 
-class AssigmentKind(_SymbolKindMixin, Enum):
+class AssignmentKind(_SymbolKindMixin, Enum):
     ROUND_OPEN = "("
 
     # =  Assign 

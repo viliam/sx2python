@@ -16,7 +16,7 @@ class ReservedWordAbstractParser(SxParser[E]):
     def read(self, text: Text) -> E:
         word = WordParser.i().read(text).content
         if not self.reserved_word.contains(word):
-            raise SxError(self.sx_error_type, text.position, text.line)
+            raise SxError.at(text, self.sx_error_type)
 
         return word
 

@@ -38,7 +38,7 @@ class SymbolAbstractParser(SxParser[E], ABC):
             kind = self._take_symbol(text)
             return self.create(position, kind)
         except SxError as ex:
-            raise SxError.create(ex.typ, text.position, text.line) from ex
+            raise SxError.at(text, ex.typ) from ex
 
     def create(self, position: Position, kind: SymbolKind) -> E:
         raise NotImplementedError
@@ -52,7 +52,7 @@ class SymbolAbstractParser(SxParser[E], ABC):
                 text.position = text.position.add_x(len(sk.token))
                 return sk
 
-        raise SxError.create(self.exception_type, text.position, text.line)
+        raise SxError.at(text, self.exception_type)
 
 
 class BracketParser(SymbolAbstractParser[Bracket]):
@@ -67,7 +67,7 @@ class BracketParser(SymbolAbstractParser[Bracket]):
             case BracketKind.ROUND_CLOSE | BracketKind.SQUARE_CLOSE | BracketKind.CURLY_CLOSE:
                 return CloseBracket(position, kind)
             case _:
-                raise SxError.create(self.exception_type, position, "")
+                raise SxError.at_position(position, self.exception_type)
 
 
 class OperatorExpressionParser(SymbolAbstractParser[Operator]):
@@ -103,7 +103,7 @@ class SquareBracketParser(SymbolAbstractParser[Bracket]):
             case BracketKind.SQUARE_CLOSE:
                 return CloseBracket(position, kind)
             case _:
-                raise SxError.create(self.exception_type, position, "")
+                raise SxError.at_position(position, self.exception_type)
 
 
 class DotParser(SymbolAbstractParser[Dot]):
