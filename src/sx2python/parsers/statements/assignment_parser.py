@@ -9,9 +9,9 @@ from sx2python.words.statements.assign_statement import Assign, NameTarget
 class AssignParser(SxParser[Assign]):
     def read(self, text: "Text") -> Assign:
         # TODO nacitaj slovo ako NameTarget + '=" + expression
-        word = WordParser.i().read(text)
-        op_assign = AssignmentParser.i().read(text)
-        expression = ExpressionParser.i().read(text)
+        word = WordParser.read(text)
+        op_assign = AssignmentParser.read(text)
+        expression = ExpressionParser.read(text)
         return Assign(NameTarget(word), op_assign, expression)
 
 
