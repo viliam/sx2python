@@ -1,11 +1,11 @@
 from abc import ABC
-from typing import ClassVar, TypeVar
+from typing import ClassVar, TypeVar, cast
 
 from sx2python.common import SxError
 from sx2python.enums import SxErrorType
 from sx2python.parsers.parser import SxParser
 from sx2python.position import Position
-from sx2python.text import Text
+from sx2python.token_stream import EndOfInput, TokenStream, ensure_not_end_of_file
 from sx2python.words.symbol import (
     Bracket,
     BracketKind,
@@ -20,39 +20,39 @@ from sx2python.words.symbol import (
     Symbol,
     SymbolKind,
 )
+from sx2python.words.word import Word, WordABC
 
 E = TypeVar("E", bound=Symbol)
-K = TypeVar("K", bound=SymbolKind)
 
 
 class SymbolAbstractParser(SxParser[E], ABC):
     symbols: ClassVar[set[SymbolKind]]
     exception_type: ClassVar[SxErrorType]
 
-    def _next_char_position(self, text: Text):
-        return text.next_char_position()
+    def _peek_token(self, tokens: TokenStream) -> WordABC:
+        return tokens.peek_non_expression()
 
-    def read(self, text: Text) -> E:
-        try:
-            position = self._next_char_position(text)
-            kind = self._take_symbol(text)
-            return self.create(position, kind)
-        except SxError as ex:
-            raise SxError.at(text, ex.typ) from ex
+    def _consume_token(self, tokens: TokenStream) -> WordABC:
+        return tokens.consume_non_expression()
+
+    def _kind_for(self, token: WordABC) -> SymbolKind | None:
+        return getattr(token, "kind", None)
+
+    def read(self, tokens: TokenStream) -> E:
+        token = self._peek_token(tokens)
+        ensure_not_end_of_file(token)
+
+        kind = self._kind_for(token)
+        if kind not in self.symbols:
+            raise SxError.at_position(token.position, self.exception_type)
+
+        consumed = self._consume_token(tokens)
+        if isinstance(consumed, Symbol):
+            return cast(E, consumed)
+        return self.create(consumed.position, kind)
 
     def create(self, position: Position, kind: SymbolKind) -> E:
         raise NotImplementedError
-
-    def _take_symbol(self, text: Text) -> SymbolKind:
-        s = text.take_end_of_line()
-        symbols_sorted = sorted(self.symbols, key=lambda sk: len(sk.token), reverse=True)
-
-        for sk in symbols_sorted:
-            if s.startswith(sk.token):
-                text.position = text.position.add_x(len(sk.token))
-                return sk
-
-        raise SxError.at(text, self.exception_type)
 
 
 class BracketParser(SymbolAbstractParser[Bracket]):
@@ -75,8 +75,22 @@ class OperatorExpressionParser(SymbolAbstractParser[Operator]):
     symbols = set(OperatorKind)
     exception_type = SxErrorType.EXPECTED_OPERATOR
 
-    def _next_char_position(self, text: Text):
-        return text.next_char_position_in_expression()
+    def _peek_token(self, tokens: TokenStream) -> WordABC:
+        return tokens.peek_in_expression()
+
+    def _consume_token(self, tokens: TokenStream) -> WordABC:
+        return tokens.consume_in_expression()
+
+    def _kind_for(self, token: WordABC) -> SymbolKind | None:
+        if isinstance(token, Word):
+            match token.content:
+                case "and":
+                    return OperatorKind.AND
+                case "or":
+                    return OperatorKind.OR
+                case _:
+                    return None
+        return super()._kind_for(token)
 
     def create(self, position: Position, kind: SymbolKind) -> Operator:
         return Operator(position, kind)

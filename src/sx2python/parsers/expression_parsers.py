@@ -9,7 +9,7 @@ from sx2python.parsers.symbols_parsers import (
     SquareBracketParser,
 )
 from sx2python.parsers.word_parser import WordExpressionParser
-from sx2python.text import Text
+from sx2python.token_stream import EndOfInput, TokenStream, ensure_not_end_of_file
 from sx2python.words.expressions import (
     Array,
     ArrayPostfix,
@@ -28,135 +28,138 @@ from sx2python.words.expressions import (
 
 class IntegerParser(SxParser[Integer]):
 
-    def read(self, text: "Text") -> Integer:
-        int_word = WordExpressionParser().read(text)
+    def read(self, tokens: TokenStream) -> Integer:
+        int_word = WordExpressionParser().read(tokens)
         a_int = int_word.content
         if not a_int.isdigit():
-            raise SxError.at(text, SxErrorType.EXPECTED_INT)
+            raise SxError.at(int_word, SxErrorType.EXPECTED_INT)
 
         return Integer(int(a_int), int_word)
 
 
 class VariableParser(SxParser[Variable]):
 
-    def read(self, text: "Text") -> Variable:
-        name = WordExpressionParser().read(text)
+    def read(self, tokens: TokenStream) -> Variable:
+        name = WordExpressionParser().read(tokens)
         return Variable(name)
 
 
 class ParametersParser(SxParser[Parameters]):
 
-    def read(self, text: "Text") -> Parameters:
+    def read(self, tokens: TokenStream) -> Parameters:
         params = []
-        first_param_pos = text.position
+        first_param_pos = tokens.position
 
-        while not text.is_prefix_bracket_closed():
-            params.append(ExpressionParser().read(text))
-            if text.is_prefix_comma():
-                CommaParser().read(text)
+        while not tokens.is_prefix_bracket_closed():
+            params.append(ExpressionParser().read(tokens))
+            if tokens.is_prefix_comma():
+                CommaParser().read(tokens)
 
         return Parameters(first_param_pos, params)
 
 class SimpleExpressionParser(SxParser[ExpressionABC]):
 
-    def read(self, text: "Text") -> ExpressionABC:
-        if text.is_prefix_int():
-            return IntegerParser().read(text)
-        if text.is_prefix_variable():
-            return VariableParser().read(text)
-        raise SxError.at(text, SxErrorType.UNEXPECTED_PREFIX)
+    def read(self, tokens: TokenStream) -> ExpressionABC:
+        token = tokens.peek_in_expression()
+        ensure_not_end_of_file(token)
+
+        if tokens.is_prefix_int():
+            return IntegerParser().read(tokens)
+        if tokens.is_prefix_variable():
+            return VariableParser().read(tokens)
+
+        raise SxError.at(token, SxErrorType.UNEXPECTED_PREFIX)
 
 class CommandPostfixParser(SxParser[CommandPostfix]):
 
-    def read(self, text: "Text") -> CommandPostfix:
-        bracket_open = BracketParser().read(text)
-        text.increase_open_brackets()
+    def read(self, tokens: TokenStream) -> CommandPostfix:
+        bracket_open = BracketParser().read(tokens)
+        tokens.increase_open_brackets()
 
-        parameters = ParametersParser().read(text)
+        parameters = ParametersParser().read(tokens)
 
-        bracket_closed = BracketParser().read(text)
-        text.decrease_open_brackets()
+        bracket_closed = BracketParser().read(tokens)
+        tokens.decrease_open_brackets()
 
         return CommandPostfix(bracket_open, parameters, bracket_closed)
 
 
 class MemberAccessPostfixParser(SxParser[MemberAccessPostfix]):
 
-    def read(self, text: "Text") -> MemberAccessPostfix:
-        dot = DotParser().read(text)
-        name = WordExpressionParser().read(text)
+    def read(self, tokens: TokenStream) -> MemberAccessPostfix:
+        dot = DotParser().read(tokens)
+        name = WordExpressionParser().read(tokens)
         return MemberAccessPostfix(dot, name)
 
 
 class ArrayPostfixParser(SxParser[ArrayPostfix]):
 
-    def read(self, text: "Text") -> ArrayPostfix:
-        bracket_open = SquareBracketParser().read(text)
-        text.increase_open_brackets()
+    def read(self, tokens: TokenStream) -> ArrayPostfix:
+        bracket_open = SquareBracketParser().read(tokens)
+        tokens.increase_open_brackets()
 
         elements = []
-        while not text.is_prefix_square_bracket_closed():
-            elements.append(ExpressionParser().read(text))
-            if text.is_prefix_comma():
-                CommaParser().read(text)
+        while not tokens.is_prefix_square_bracket_closed():
+            elements.append(ExpressionParser().read(tokens))
+            if tokens.is_prefix_comma():
+                CommaParser().read(tokens)
 
-        bracket_close = SquareBracketParser().read(text)
-        text.decrease_open_brackets()
+        bracket_close = SquareBracketParser().read(tokens)
+        tokens.decrease_open_brackets()
 
         return ArrayPostfix(bracket_open, elements, bracket_close)
 
 
 class ExpressionParser(SxParser[ExpressionABC]):
 
-    def read(self, text: "Text") -> ExpressionABC:
-        if text.is_prefix_bracket_open():
-            expr = BracketExpressionParser().read(text)
-        elif text.is_prefix_square_bracket_open():
-            expr = ArrayPostfixParser().read(text)
+    def read(self, tokens: TokenStream) -> ExpressionABC:
+        token = tokens.peek_non_expression()
+        ensure_not_end_of_file(token)
+
+        if tokens.is_prefix_bracket_open():
+            expr = BracketExpressionParser().read(tokens)
+        elif tokens.is_prefix_square_bracket_open():
+            expr = ArrayPostfixParser().read(tokens)
         else:
-            expr = SimpleExpressionParser().read(text)
+            expr = SimpleExpressionParser().read(tokens)
 
-        if text.is_end_of_file():
+        if tokens.is_end_of_file():
             return expr
 
-        while not text.is_end_of_file() and (
-            text.is_prefix_command_postfix() or text.is_prefix_array_postfix() or text.is_prefix_member_access_postfix()
-        ):
-            if text.is_prefix_command_postfix():
-                expr = Command(expr, CommandPostfixParser().read(text))
-            elif text.is_prefix_member_access_postfix():
-                expr = MemberAccess(expr, MemberAccessPostfixParser().read(text))
+        while True:
+            if tokens.is_prefix_command_postfix():
+                expr = Command(expr, CommandPostfixParser().read(tokens))
+            elif tokens.is_prefix_array_postfix():
+                expr = Array(expr, ArrayPostfixParser().read(tokens))
+            elif tokens.is_prefix_member_access_postfix():
+                expr = MemberAccess(expr, MemberAccessPostfixParser().read(tokens))
             else:
-                expr = Array(expr, ArrayPostfixParser().read(text))
+                break
 
-        if text.is_end_of_file():
+        if tokens.is_end_of_file():
             return expr
 
-        if text.is_prefix_operator():
-            op = OperatorExpressionParser().read(text)
-            return Expression(expr, op, ExpressionParser().read(text))
+        token = tokens.peek_in_expression()
+        ensure_not_end_of_file(token)
 
-        if (
-            not text.is_end_of_file()
-            and not text.is_prefix_operator()
-            and not text.is_prefix_comma()
-            and not text.is_prefix_bracket_closed()
-            and not text.is_prefix_square_bracket_closed()
-            and not text.is_prefix_member_access_postfix()
-        ):
-            raise SxError.at(text, SxErrorType.INVALID_END_OF_EXPRESSION)
+        if tokens.is_prefix_operator():
+            operator = OperatorExpressionParser().read(tokens)
+            return Expression(expr, operator, ExpressionParser().read(tokens))
+
+        if not tokens.is_prefix_expression_delimiter():
+            raise SxError.at(token, SxErrorType.INVALID_END_OF_EXPRESSION)
 
         return expr
 
 
 class BracketExpressionParser(SxParser[ExpressionABC]):
 
-    def read(self, text: "Text") -> ExpressionABC:
-        z1 = BracketParser().read(text)
-        text.increase_open_brackets()
+    def read(self, tokens: TokenStream) -> ExpressionABC:
+        z1 = BracketParser().read(tokens)
+        tokens.increase_open_brackets()
 
-        ex = ExpressionParser().read(text)
+        ex = ExpressionParser().read(tokens)
 
-        z2 = BracketParser().read(text)
-        text.decrease_open_brackets()
+        z2 = BracketParser().read(tokens)
+        tokens.decrease_open_brackets()
         return BracketExpression(z1, ex, z2)

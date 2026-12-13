@@ -1,29 +1,29 @@
 from sx2python.common import SxError
 from sx2python.enums import SxErrorType
 from sx2python.parsers.parser import SxParser
-from sx2python.position import Position
-from sx2python.text import Text
-from sx2python.words.word import Word
+from sx2python.token_stream import EndOfInput, TokenStream
+from sx2python.words.word import Word, WordABC
 
 
 class WordParser(SxParser[Word]):
-    def _next_char_position(self, text: Text):
-        text.next_char_position()
+    def _peek_token(self, tokens: TokenStream) -> WordABC:
+        return tokens.peek_non_expression()
 
-    def read(self, text: Text) -> Word:
-        self._next_char_position(text)
-        position = text.position
-        begin_x = position.x
-        word = text.peek_word()
+    def _consume_token(self, tokens: TokenStream) -> WordABC:
+        return tokens.consume_non_expression()
 
-        if not word:
-            raise SxError.at(text, SxErrorType.EXPECTED_TOKEN)
+    def read(self, tokens: TokenStream) -> Word:
+        token = self._peek_token(tokens)
+        if not isinstance(token, Word):
+            position = tokens.position if isinstance(token, EndOfInput) else token.position
+            raise SxError.at_position(position, SxErrorType.EXPECTED_TOKEN)
 
-        end_x = begin_x + len(word)
-        text.position = Position(end_x, position.y)
-        return Word(position, word)
+        return self._consume_token(tokens)
 
 
 class WordExpressionParser(WordParser):
-    def _next_char_position(self, text: Text):
-        text.next_char_position_in_expression()
+    def _peek_token(self, tokens: TokenStream) -> WordABC:
+        return tokens.peek_in_expression()
+
+    def _consume_token(self, tokens: TokenStream) -> WordABC:
+        return tokens.consume_in_expression()

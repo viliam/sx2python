@@ -1,53 +1,104 @@
-import unittest
+import pytest
 
 from sx2python.common import SxError
 from sx2python.enums import ExpType, SxErrorType
+from sx2python.lexer import Lexer
 from sx2python.parsers.expression_parsers import ExpressionParser, IntegerParser, SimpleExpressionParser
-from sx2python.text import Text
+from sx2python.position import Position
 
 
-class TestExpressionsParsers(unittest.TestCase):
-    def test_read_valid_integer(self):
-        text = Text(["123"])
-        result = SimpleExpressionParser().read(text)
-        self.assertEqual(ExpType.INT, result.exp_type)
+def test_read_valid_integer():
+    tokens = Lexer().tokenize(["123"])
+    result = SimpleExpressionParser().read(tokens)
+    assert result.exp_type == ExpType.INT
 
-    def test_read_invalid_integer_raises_error(self):
-        text = Text(["abc"])  # not an integer
 
-        with self.assertRaises(SxError) as context:
-            IntegerParser().read(text)
+def test_read_invalid_integer_raises_error():
+    tokens = Lexer().tokenize(["abc"])  # not an integer
 
-        self.assertEqual(SxErrorType.EXPECTED_INT, context.exception.typ)
+    with pytest.raises(SxError) as context:
+        IntegerParser().read(tokens)
 
-    def test_read_simple_expression(self):
-        positive_cases = {"23": ExpType.INT, "ahoj": ExpType.UNKNOWN}
-        for word, expected_type in positive_cases.items():
-            with self.subTest(word):
-                text = Text([word])
-                result = SimpleExpressionParser().read(text)
-                self.assertEqual(expected_type, result.exp_type)
+    assert context.value.typ == SxErrorType.EXPECTED_INT
 
-    def test_read_command(self):
-        text = Text(["func(1, 2)"])
-        result = ExpressionParser().read(text)
-        self.assertEqual(ExpType.UNKNOWN, result.exp_type)
-        self.assertEqual("func(1,2)", result.content)
 
-    def test_read_member_access(self):
-        text = Text(["obj.name"])
-        result = ExpressionParser().read(text)
-        self.assertEqual(ExpType.UNKNOWN, result.exp_type)
-        self.assertEqual("obj.name", result.content)
+@pytest.mark.parametrize(
+    ("word", "expected_type"),
+    [
+        pytest.param("23", ExpType.INT, id="integer"),
+        pytest.param("ahoj", ExpType.UNKNOWN, id="variable"),
+    ],
+)
+def test_read_simple_expression(word, expected_type):
+    tokens = Lexer().tokenize([word])
+    result = SimpleExpressionParser().read(tokens)
+    assert result.exp_type == expected_type
 
-    def test_read_chained_member_access(self):
-        text = Text(["a.b.c"])
-        result = ExpressionParser().read(text)
-        self.assertEqual(ExpType.UNKNOWN, result.exp_type)
-        self.assertEqual("a.b.c", result.content)
 
-    def test_read_member_access_with_command(self):
-        text = Text(["obj.method(1)"])
-        result = ExpressionParser().read(text)
-        self.assertEqual(ExpType.UNKNOWN, result.exp_type)
-        self.assertEqual("obj.method(1)", result.content)
+@pytest.mark.parametrize(
+    "word",
+    [
+        pytest.param("android", id="and-prefix"),
+        pytest.param("origin", id="or-prefix"),
+        pytest.param("candy", id="and-suffix"),
+    ],
+)
+def test_read_similar_operator_prefix_as_variable(word):
+    result = ExpressionParser().read(Lexer().tokenize([word]))
+    assert result.content == word
+
+
+def test_incomplete_operator_prefix_is_validated_by_operator_parser():
+    with pytest.raises(SxError) as context:
+        ExpressionParser().read(Lexer().tokenize(["1 ! 2"]))
+
+    assert context.value.typ == SxErrorType.EXPECTED_OPERATOR
+    assert context.value.position == Position(2, 0)
+
+
+def test_read_binary_expression_preserves_right_associative_tree():
+    result = ExpressionParser().read(Lexer().tokenize(["1+2*3"]))
+
+    assert result.content == "1+2*3"
+    assert result._v1.content == "1"
+    assert result._v2.content == "2*3"
+
+
+def test_read_command():
+    tokens = Lexer().tokenize(["func(1, 2)"])
+    result = ExpressionParser().read(tokens)
+    assert result.exp_type == ExpType.UNKNOWN
+    assert result.content == "func(1,2)"
+
+
+def test_read_member_access():
+    tokens = Lexer().tokenize(["obj.name"])
+    result = ExpressionParser().read(tokens)
+    assert result.exp_type == ExpType.UNKNOWN
+    assert result.content == "obj.name"
+
+
+def test_read_chained_member_access():
+    tokens = Lexer().tokenize(["a.b.c"])
+    result = ExpressionParser().read(tokens)
+    assert result.exp_type == ExpType.UNKNOWN
+    assert result.content == "a.b.c"
+
+
+def test_read_member_access_with_command():
+    tokens = Lexer().tokenize(["obj.method(1)"])
+    result = ExpressionParser().read(tokens)
+    assert result.exp_type == ExpType.UNKNOWN
+    assert result.content == "obj.method(1)"
+
+
+def test_expression_error_includes_source_position():
+    tokens = Lexer().tokenize(["23+@"])
+
+    with pytest.raises(SxError) as context:
+        ExpressionParser().read(tokens)
+
+    assert context.value.typ == SxErrorType.UNEXPECTED_PREFIX
+    assert context.value.position == Position(3, 0)
+    assert context.value.source_line is None
+    assert "column = 3" in str(context.value)

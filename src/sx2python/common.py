@@ -1,5 +1,7 @@
+
 from sx2python.enums import SxErrorType
 from sx2python.position import Position
+from sx2python.words.word import WordABC
 
 
 class SxError(Exception):
@@ -7,22 +9,46 @@ class SxError(Exception):
         super().__init__(message)
         self._typ = typ
         self._position = position
+        self._source_line: str | None = None
+        self._custom_message = True
 
     @property
     def typ(self) -> SxErrorType:
         return self._typ
 
-    @staticmethod
-    def at(text: "Text", typ: SxErrorType, message: str | None = None) -> "SxError":
-        """Create an error at the current position in the texts."""
-        return SxError.at_position(text.position, typ, text.line, message)
+    @property
+    def position(self) -> Position:
+        return self._position
+
+    @property
+    def source_line(self) -> str | None:
+        return self._source_line
+
+    def set_source_line(self, source_line: str | None) -> None:
+        self._source_line = source_line
+        if not self._custom_message:
+            self.args = (self._make_message(self._typ, self._position, source_line or ""),)
 
     @staticmethod
-    def at_position(position: Position, typ: SxErrorType, line: str = "", message: str | None = None) -> "SxError":
+    def at(token: WordABC, typ: SxErrorType, message: str | None = None) -> "SxError":
+        """Create an error at the current position in the texts."""
+        return SxError.at_position(token.position, typ,message = message)
+
+    @staticmethod
+    def at_position(
+        position: Position,
+        typ: SxErrorType,
+        line: str | None = None,
+        message: str | None = None,
+    ) -> "SxError":
         """Creates an error at a specific position with an optional line context."""
+        custom_message = message is not None
         if message is None:
-            message = SxError._make_message(typ, position, line)
-        return SxError(typ, message, position)
+            message = SxError._make_message(typ, position, line or "")
+        error = SxError(typ, message, position)
+        error._source_line = line
+        error._custom_message = custom_message
+        return error
 
     @staticmethod
     def _make_message(typ: SxErrorType, position: Position, line: str) -> str:
