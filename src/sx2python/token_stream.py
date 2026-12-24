@@ -1,3 +1,5 @@
+from dataclasses import dataclass
+
 from sx2python.common import SxError
 from sx2python.enums import SxErrorType
 from sx2python.position import Position
@@ -6,21 +8,25 @@ from sx2python.words.symbol import Symbol
 from sx2python.words.word import WordABC
 
 
+@dataclass(frozen=True, init=False)
 class LineBreak(Symbol):
     def __init__(self, position: Position):
         super().__init__(position, "\n")
 
 
+@dataclass(frozen=True, init=False)
 class Continuation(Symbol):
     def __init__(self, position: Position):
         super().__init__(position, "\\")
 
 
+@dataclass(frozen=True, init=False)
 class InvalidToken(Symbol):
     def __init__(self, position: Position, content: str):
         super().__init__(position, content)
 
 
+@dataclass(frozen=True, init=False)
 class EndOfInput(Symbol):
     def __init__(self, position: Position):
         super().__init__(position, "")

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from sx2python.position import Position
 
 
-@dataclass
+@dataclass(frozen=True)
 class WordABC(ABC):
     position: Position
 
@@ -13,7 +13,7 @@ class WordABC(ABC):
     def content(self) -> str: ...
 
 
-@dataclass
+@dataclass(frozen=True)
 class Word(WordABC):
     content: str = ""
 

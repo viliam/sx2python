@@ -1,4 +1,4 @@
-from abc import abstractmethod, ABC
+from dataclasses import dataclass
 from enum import Enum
 from typing import Protocol, runtime_checkable
 
@@ -24,10 +24,13 @@ class _SymbolKindMixin:
         return len(value) > 0 and self.token.startswith(value)
 
 
+@dataclass(frozen=True, init=False)
 class Symbol(WordABC):
+    _content: str
+
     def __init__(self, position: Position, content: str):
-        super().__init__(position)
-        self._content = content
+        object.__setattr__(self, "position", position)
+        object.__setattr__(self, "_content", content)
 
     @property
     def content(self) -> str:
@@ -45,10 +48,14 @@ class DotKind(_SymbolKindMixin, Enum):
         return self._token
 
 
+@dataclass(frozen=True, init=False)
 class Dot(Symbol):
+    kind: DotKind
+
     def __init__(self, position: Position, kind: DotKind):
-        super().__init__(position, kind.token)
-        self.kind = kind
+        object.__setattr__(self, "position", position)
+        object.__setattr__(self, "_content", kind.token)
+        object.__setattr__(self, "kind", kind)
 
 
 class SeparatorKind(_SymbolKindMixin, Enum):
@@ -63,10 +70,14 @@ class SeparatorKind(_SymbolKindMixin, Enum):
         return self._token
 
 
+@dataclass(frozen=True, init=False)
 class Separator(Symbol):
+    kind: SeparatorKind
+
     def __init__(self, position: Position, kind: SeparatorKind):
-        super().__init__(position, kind.token)
-        self.kind = kind
+        object.__setattr__(self, "position", position)
+        object.__setattr__(self, "_content", kind.token)
+        object.__setattr__(self, "kind", kind)
 
 
 class OperatorGroup(Enum):
@@ -126,10 +137,14 @@ class OperatorKind(_SymbolKindMixin, Enum):
         return OperatorGroup[self._group_name]
 
 
+@dataclass(frozen=True, init=False)
 class Operator(Symbol):
+    kind: OperatorKind
+
     def __init__(self, position: Position, kind: OperatorKind):
-        super().__init__(position, kind.token)
-        self.kind = kind
+        object.__setattr__(self, "position", position)
+        object.__setattr__(self, "_content", kind.token)
+        object.__setattr__(self, "kind", kind)
 
     @property
     def exp_type(self) -> ExpType:
@@ -152,20 +167,24 @@ class BracketKind(_SymbolKindMixin, Enum):
         return self._token
 
 
+@dataclass(frozen=True, init=False)
 class Bracket(Symbol):
+    kind: BracketKind
+
     def __init__(self, position: Position, kind: BracketKind):
-        super().__init__(position, kind.token)
-        self.kind = kind
+        object.__setattr__(self, "position", position)
+        object.__setattr__(self, "_content", kind.token)
+        object.__setattr__(self, "kind", kind)
 
 
+@dataclass(frozen=True, init=False)
 class OpenBracket(Bracket):
-    def __init__(self, position: Position, kind: BracketKind):
-        super().__init__(position, kind)
+    pass
 
 
+@dataclass(frozen=True, init=False)
 class CloseBracket(Bracket):
-    def __init__(self, position: Position, kind: BracketKind):
-        super().__init__(position, kind)
+    pass
 
 class AssignmentKind(_SymbolKindMixin, Enum):
     ROUND_OPEN = "("

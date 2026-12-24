@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 
 from sx2python.enums import ExpType
 from sx2python.position import Position
@@ -6,6 +7,7 @@ from sx2python.words.symbol import Bracket, Operator, Symbol
 from sx2python.words.word import Word, WordABC
 
 
+@dataclass(frozen=True)
 class ExpressionABC(WordABC):
     @property
     @abstractmethod
@@ -16,46 +18,60 @@ class ExpressionABC(WordABC):
     #     pass
 
 
+@dataclass(frozen=True, init=False)
 class WordExpression(ExpressionABC, ABC):
+    _content: str
+
     def __init__(self, word: Word):
-        super().__init__(word.position)
-        self._content = word.content
+        object.__setattr__(self, "position", word.position)
+        object.__setattr__(self, "_content", word.content)
 
     @property
     def content(self) -> str:
         return self._content
 
 
+@dataclass(frozen=True, init=False)
 class Variable(WordExpression):
+    _exp_type: ExpType
+
     def __init__(self, word: Word):
         super().__init__(word)
-        self._exp_type = ExpType.UNKNOWN
+        object.__setattr__(self, "_exp_type", ExpType.UNKNOWN)
 
     @property
     def exp_type(self) -> ExpType:
         return self._exp_type
 
 
+@dataclass(frozen=True, init=False)
 class Parameters(WordABC):
+    _parameters: tuple[ExpressionABC, ...]
+
     def __init__(self, position: Position, parameters: list[ExpressionABC]):
-        super().__init__(position)
-        self._parameters = parameters
+        object.__setattr__(self, "position", position)
+        object.__setattr__(self, "_parameters", tuple(parameters))
 
     @property
     def content(self) -> str:
         return ",".join(p.content for p in self._parameters)
 
     @property
-    def parameters(self) -> list[ExpressionABC]:
+    def parameters(self) -> tuple[ExpressionABC, ...]:
         return self._parameters
 
 
+@dataclass(frozen=True, init=False)
 class CommandPostfix(WordABC):
+    _bracket_open: Bracket
+    _parameters: Parameters
+    _bracket_close: Bracket
+
     def __init__(self, bracket_open: Bracket, parameters: Parameters, bracket_close: Bracket):
-        super().__init__(bracket_open.position)
-        self._bracket_open = bracket_open
-        self._parameters = parameters
-        self._bracket_close = bracket_close
+        object.__setattr__(self, "position", bracket_open.position)
+        object.__setattr__(self, "_bracket_open", bracket_open)
+        object.__setattr__(self, "_parameters", parameters)
+        object.__setattr__(self, "_bracket_close", bracket_close)
 
     @property
     def parameters(self) -> Parameters:
@@ -66,11 +82,15 @@ class CommandPostfix(WordABC):
         return self._bracket_open.content + self._parameters.content + self._bracket_close.content
 
 
+@dataclass(frozen=True, init=False)
 class Command(ExpressionABC):
+    _expression: ExpressionABC
+    _command_postfix: CommandPostfix
+
     def __init__(self, expression: ExpressionABC, command_postfix: CommandPostfix):
-        super().__init__(expression.position)
-        self._expression = expression
-        self._command_postfix = command_postfix
+        object.__setattr__(self, "position", expression.position)
+        object.__setattr__(self, "_expression", expression)
+        object.__setattr__(self, "_command_postfix", command_postfix)
 
     @property
     def exp_type(self) -> ExpType:
@@ -81,20 +101,26 @@ class Command(ExpressionABC):
         return self._expression.content + self._command_postfix.content
 
 
+@dataclass(frozen=True, init=False)
 class DataType(WordExpression):
+    _exp_type: ExpType
+
     def __init__(self, word: Word):
         super().__init__(word)
-        self._exp_type = ExpType.VOID
+        object.__setattr__(self, "_exp_type", ExpType.VOID)
 
     @property
     def exp_type(self) -> ExpType:
         return self._exp_type
 
 
+@dataclass(frozen=True, init=False)
 class Integer(WordExpression):
+    _integer: int
+
     def __init__(self, integer: int, word: Word):
         super().__init__(word)
-        self._integer = integer
+        object.__setattr__(self, "_integer", integer)
 
     @property
     def integer(self) -> int:
@@ -105,12 +131,17 @@ class Integer(WordExpression):
         return ExpType.INT
 
 
+@dataclass(frozen=True, init=False)
 class Expression(ExpressionABC):
+    _v1: ExpressionABC
+    _op: Operator
+    _v2: ExpressionABC
+
     def __init__(self, v1: ExpressionABC, op: Operator, v2: ExpressionABC):
-        super().__init__(v1.position)
-        self._v1 = v1
-        self._op = op
-        self._v2 = v2
+        object.__setattr__(self, "position", v1.position)
+        object.__setattr__(self, "_v1", v1)
+        object.__setattr__(self, "_op", op)
+        object.__setattr__(self, "_v2", v2)
 
     @property
     def exp_type(self) -> ExpType:
@@ -121,12 +152,17 @@ class Expression(ExpressionABC):
         return self._v1.content + self._op.content + self._v2.content
 
 
+@dataclass(frozen=True, init=False)
 class BracketExpression(ExpressionABC):
+    _z1: Bracket
+    _expression: ExpressionABC
+    _z2: Bracket
+
     def __init__(self, z1: Bracket, expression: ExpressionABC, z2: Bracket):
-        super().__init__(z1.position)
-        self._z1 = z1
-        self._z2 = z2
-        self._expression = expression
+        object.__setattr__(self, "position", z1.position)
+        object.__setattr__(self, "_z1", z1)
+        object.__setattr__(self, "_z2", z2)
+        object.__setattr__(self, "_expression", expression)
 
     @property
     def exp_type(self) -> ExpType:
@@ -136,15 +172,20 @@ class BracketExpression(ExpressionABC):
     def content(self) -> str:
         return self._z1.content + self._expression.content + self._z2.content
 
+@dataclass(frozen=True, init=False)
 class ArrayPostfix(ExpressionABC):
+    _bracket_open: Bracket
+    _elements: tuple[ExpressionABC, ...]
+    _bracket_close: Bracket
+
     def __init__(self, bracket_open: Bracket, elements: list[ExpressionABC], bracket_close: Bracket):
-        super().__init__(bracket_open.position)
-        self._bracket_open = bracket_open
-        self._elements = elements
-        self._bracket_close = bracket_close
+        object.__setattr__(self, "position", bracket_open.position)
+        object.__setattr__(self, "_bracket_open", bracket_open)
+        object.__setattr__(self, "_elements", tuple(elements))
+        object.__setattr__(self, "_bracket_close", bracket_close)
 
     @property
-    def elements(self) -> list[ExpressionABC]:
+    def elements(self) -> tuple[ExpressionABC, ...]:
         return self._elements
 
     @property
@@ -157,11 +198,15 @@ class ArrayPostfix(ExpressionABC):
         return self._bracket_open.content + elements_str + self._bracket_close.content
 
 
+@dataclass(frozen=True, init=False)
 class Array(ExpressionABC):
+    _expression: ExpressionABC
+    array_postfix: ArrayPostfix
+
     def __init__(self, expression: ExpressionABC, array_postfix: ArrayPostfix):
-        super().__init__(expression.position)
-        self._expression = expression
-        self.array_postfix = array_postfix
+        object.__setattr__(self, "position", expression.position)
+        object.__setattr__(self, "_expression", expression)
+        object.__setattr__(self, "array_postfix", array_postfix)
 
     @property
     def exp_type(self) -> ExpType:
@@ -172,11 +217,15 @@ class Array(ExpressionABC):
         return self._expression.content + self.array_postfix.content
 
 
+@dataclass(frozen=True, init=False)
 class MemberAccessPostfix(WordABC):
+    _dot: Symbol
+    _name: Word
+
     def __init__(self, dot: "Symbol", name: Word):
-        super().__init__(dot.position)
-        self._dot = dot
-        self._name = name
+        object.__setattr__(self, "position", dot.position)
+        object.__setattr__(self, "_dot", dot)
+        object.__setattr__(self, "_name", name)
 
     @property
     def name(self) -> str:
@@ -187,11 +236,15 @@ class MemberAccessPostfix(WordABC):
         return self._dot.content + self._name.content
 
 
+@dataclass(frozen=True, init=False)
 class MemberAccess(ExpressionABC):
+    _expression: ExpressionABC
+    _member_access_postfix: MemberAccessPostfix
+
     def __init__(self, expression: ExpressionABC, member_access_postfix: MemberAccessPostfix):
-        super().__init__(expression.position)
-        self._expression = expression
-        self._member_access_postfix = member_access_postfix
+        object.__setattr__(self, "position", expression.position)
+        object.__setattr__(self, "_expression", expression)
+        object.__setattr__(self, "_member_access_postfix", member_access_postfix)
 
     @property
     def exp_type(self) -> ExpType:
