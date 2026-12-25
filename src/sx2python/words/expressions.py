@@ -173,9 +173,71 @@ class BracketExpression(ExpressionABC):
         return self._z1.content + self._expression.content + self._z2.content
 
 @dataclass(frozen=True, init=False)
-class ArrayPostfix(ExpressionABC):
+class SubscriptABC(WordABC, ABC):
+    pass
+
+@dataclass(frozen=True, init=False)
+class IndexSubscript(SubscriptABC):
+    _expression: ExpressionABC
+
+    def __init__(self, expression: ExpressionABC):
+        object.__setattr__(self, "position", expression.position)
+        object.__setattr__(self, "_expression", expression)
+
+    @property
+    def expression(self) -> ExpressionABC:
+        return self._expression
+
+    @property
+    def content(self) -> str:
+        return self._expression.content
+
+@dataclass(frozen=True, init=False)
+class SliceSubscript(SubscriptABC):
+    _start: ExpressionABC | None
+    _stop: ExpressionABC | None
+    _step: ExpressionABC | None
+
+    def __init__(
+            self,
+            position: Position,
+            start: ExpressionABC | None,
+            stop: ExpressionABC | None,
+            step: ExpressionABC | None = None,
+    ):
+        object.__setattr__(self, "position", position)
+        object.__setattr__(self, "_start", start)
+        object.__setattr__(self, "_stop", stop)
+        object.__setattr__(self, "_step", step)
+
+    @property
+    def start(self) -> ExpressionABC | None:
+        return self._start
+
+    @property
+    def stop(self) -> ExpressionABC | None:
+        return self._stop
+
+    @property
+    def step(self) -> ExpressionABC | None:
+        return self._step
+
+    @property
+    def content(self) -> str:
+        start = "" if self._start is None else self._start.content
+        stop = "" if self._stop is None else self._stop.content
+
+        if self._step is None:
+            return f"{start}:{stop}"
+
+        step = self._step.content
+        return f"{start}:{stop}:{step}"
+
+
+@dataclass(frozen=True, init=False)
+class SubscriptPostfix(ExpressionABC):
     _bracket_open: Bracket
-    _elements: tuple[ExpressionABC, ...]
+    _elements: tuple[SubscriptABC, ...]
     _bracket_close: Bracket
 
     def __init__(self, bracket_open: Bracket, elements: list[ExpressionABC], bracket_close: Bracket):
@@ -199,11 +261,11 @@ class ArrayPostfix(ExpressionABC):
 
 
 @dataclass(frozen=True, init=False)
-class Array(ExpressionABC):
+class Subscript(ExpressionABC):
     _expression: ExpressionABC
-    array_postfix: ArrayPostfix
+    _subscript_postfix: SubscriptPostfix
 
-    def __init__(self, expression: ExpressionABC, array_postfix: ArrayPostfix):
+    def __init__(self, expression: ExpressionABC, array_postfix: SubscriptPostfix):
         object.__setattr__(self, "position", expression.position)
         object.__setattr__(self, "_expression", expression)
         object.__setattr__(self, "array_postfix", array_postfix)
@@ -214,7 +276,7 @@ class Array(ExpressionABC):
 
     @property
     def content(self) -> str:
-        return self._expression.content + self.array_postfix.content
+        return self._expression.content + self._subscript_postfix.content
 
 
 @dataclass(frozen=True, init=False)

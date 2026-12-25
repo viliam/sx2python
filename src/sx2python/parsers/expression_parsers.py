@@ -11,8 +11,8 @@ from sx2python.parsers.symbols_parsers import (
 from sx2python.parsers.word_parser import WordExpressionParser
 from sx2python.token_stream import EndOfInput, TokenStream, ensure_not_end_of_file
 from sx2python.words.expressions import (
-    Array,
-    ArrayPostfix,
+    Subscript,
+    SubscriptPostfix,
     BracketExpression,
     Command,
     CommandPostfix,
@@ -92,9 +92,9 @@ class MemberAccessPostfixParser(SxParser[MemberAccessPostfix]):
         return MemberAccessPostfix(dot, name)
 
 
-class ArrayPostfixParser(SxParser[ArrayPostfix]):
+class ArrayPostfixParser(SxParser[SubscriptPostfix]):
 
-    def read(self, tokens: TokenStream) -> ArrayPostfix:
+    def read(self, tokens: TokenStream) -> SubscriptPostfix:
         bracket_open = SquareBracketParser().read(tokens)
         tokens.increase_open_brackets()
 
@@ -107,7 +107,7 @@ class ArrayPostfixParser(SxParser[ArrayPostfix]):
         bracket_close = SquareBracketParser().read(tokens)
         tokens.decrease_open_brackets()
 
-        return ArrayPostfix(bracket_open, elements, bracket_close)
+        return SubscriptPostfix(bracket_open, elements, bracket_close)
 
 
 class ExpressionParser(SxParser[ExpressionABC]):
@@ -130,7 +130,7 @@ class ExpressionParser(SxParser[ExpressionABC]):
             if tokens.is_prefix_command_postfix():
                 expr = Command(expr, CommandPostfixParser().read(tokens))
             elif tokens.is_prefix_array_postfix():
-                expr = Array(expr, ArrayPostfixParser().read(tokens))
+                expr = Subscript(expr, ArrayPostfixParser().read(tokens))
             elif tokens.is_prefix_member_access_postfix():
                 expr = MemberAccess(expr, MemberAccessPostfixParser().read(tokens))
             else:

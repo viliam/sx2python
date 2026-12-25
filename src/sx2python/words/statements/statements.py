@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
-from sx2python.words.expressions import Variable, MemberAccess, Array, Command
+from sx2python.words.expressions import Variable, MemberAccess, Subscript, Command
 from sx2python.words.word import WordABC
 from dataclasses import dataclass
 
@@ -41,7 +41,7 @@ class AttributeTarget(Target):
 
 @dataclass(frozen=True)
 class SubscriptTarget(Target):
-    value:  Variable | MemberAccess | Array | Command
+    value: Variable | MemberAccess | Subscript | Command
     slice: Expr    # arr[0] = x, d["key"] = x, arr[i, j] = x, arr[1:5] = x
 # items[0] = "first"
 # matrix[i, j] = 1.0
