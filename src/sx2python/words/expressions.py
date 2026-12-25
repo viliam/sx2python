@@ -9,77 +9,68 @@ from sx2python.words.word import Word, WordABC
 
 @dataclass(frozen=True)
 class ExpressionABC(WordABC):
-    @property
-    @abstractmethod
-    def exp_type(self) -> ExpType: ...
+    pass
+    # @property
+    # @abstractmethod
+    # def exp_type(self) -> ExpType: ...
 
     # @abstractmethod
     # def visit(self, visitor):
     #     pass
 
 
-@dataclass(frozen=True, init=False)
+# @dataclass(frozen=True, init=False)
+# class WordExpression(ExpressionABC, ABC):
+#     _content: str
+#
+#     def __init__(self, word: Word):
+#         object.__setattr__(self, "position", word.position)
+#         object.__setattr__(self, "_content", word.content)
+#
+#     @property
+#     def content(self) -> str:
+#         return self._content
+
+@dataclass(frozen=True)
 class WordExpression(ExpressionABC, ABC):
-    _content: str
+    pass
 
-    def __init__(self, word: Word):
-        object.__setattr__(self, "position", word.position)
-        object.__setattr__(self, "_content", word.content)
-
-    @property
-    def content(self) -> str:
-        return self._content
-
-
-@dataclass(frozen=True, init=False)
+@dataclass(frozen=True)
 class Variable(WordExpression):
-    _exp_type: ExpType
-
-    def __init__(self, word: Word):
-        super().__init__(word)
-        object.__setattr__(self, "_exp_type", ExpType.UNKNOWN)
-
-    @property
-    def exp_type(self) -> ExpType:
-        return self._exp_type
-
-
-@dataclass(frozen=True, init=False)
-class Parameters(WordABC):
-    _parameters: tuple[ExpressionABC, ...]
-
-    def __init__(self, position: Position, parameters: list[ExpressionABC]):
-        object.__setattr__(self, "position", position)
-        object.__setattr__(self, "_parameters", tuple(parameters))
+    word: Word
 
     @property
     def content(self) -> str:
-        return ",".join(p.content for p in self._parameters)
+        return self.word.content
+
+
+
+@dataclass(frozen=True)
+class Parameters(WordABC):
+    parameters: tuple[ExpressionABC, ...]
+
+    @property
+    def content(self) -> str:
+        return ",".join(p.content for p in self.parameters)
 
     @property
     def parameters(self) -> tuple[ExpressionABC, ...]:
-        return self._parameters
+        return self.parameters
 
 
-@dataclass(frozen=True, init=False)
+@dataclass(frozen=True)
 class CommandPostfix(WordABC):
-    _bracket_open: Bracket
-    _parameters: Parameters
-    _bracket_close: Bracket
-
-    def __init__(self, bracket_open: Bracket, parameters: Parameters, bracket_close: Bracket):
-        object.__setattr__(self, "position", bracket_open.position)
-        object.__setattr__(self, "_bracket_open", bracket_open)
-        object.__setattr__(self, "_parameters", parameters)
-        object.__setattr__(self, "_bracket_close", bracket_close)
+    bracket_open: Bracket
+    parameters: Parameters
+    bracket_close: Bracket
 
     @property
     def parameters(self) -> Parameters:
-        return self._parameters
+        return self.parameters
 
     @property
     def content(self) -> str:
-        return self._bracket_open.content + self._parameters.content + self._bracket_close.content
+        return self.bracket_open.content + self.parameters.content + self.bracket_close.content
 
 
 @dataclass(frozen=True, init=False)
@@ -114,21 +105,16 @@ class DataType(WordExpression):
         return self._exp_type
 
 
-@dataclass(frozen=True, init=False)
+@dataclass(frozen=True)
 class Integer(WordExpression):
-    _integer: int
-
-    def __init__(self, integer: int, word: Word):
-        super().__init__(word)
-        object.__setattr__(self, "_integer", integer)
+    integer: int
 
     @property
-    def integer(self) -> int:
-        return self._integer
+    def content(self) -> str:
+        return str(self.integer)
 
-    @property
-    def exp_type(self) -> ExpType:
-        return ExpType.INT
+
+
 
 
 @dataclass(frozen=True, init=False)

@@ -34,14 +34,14 @@ class IntegerParser(SxParser[Integer]):
         if not a_int.isdigit():
             raise SxError.at(int_word, SxErrorType.EXPECTED_INT)
 
-        return Integer(int(a_int), int_word)
+        return Integer(int_word.position, int(a_int))
 
 
 class VariableParser(SxParser[Variable]):
 
     def read(self, tokens: TokenStream) -> Variable:
         name = WordExpressionParser().read(tokens)
-        return Variable(name)
+        return Variable(name.position, name)
 
 
 class ParametersParser(SxParser[Parameters]):
