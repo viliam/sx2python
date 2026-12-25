@@ -9,7 +9,7 @@ from sx2python.parsers.symbols_parsers import (
     SquareBracketParser,
 )
 from sx2python.parsers.word_parser import WordExpressionParser
-from sx2python.token_stream import EndOfInput, TokenStream, ensure_not_end_of_file
+from sx2python.token_stream import TokenStream, ensure_not_end_of_file
 from sx2python.words.expressions import (
     Subscript,
     SubscriptPostfix,
@@ -55,7 +55,7 @@ class ParametersParser(SxParser[Parameters]):
             if tokens.is_prefix_comma():
                 CommaParser().read(tokens)
 
-        return Parameters(first_param_pos, params)
+        return Parameters(first_param_pos, tuple(params))
 
 class SimpleExpressionParser(SxParser[ExpressionABC]):
 
@@ -73,29 +73,32 @@ class SimpleExpressionParser(SxParser[ExpressionABC]):
 class CommandPostfixParser(SxParser[CommandPostfix]):
 
     def read(self, tokens: TokenStream) -> CommandPostfix:
-        bracket_open = BracketParser().read(tokens)
+        position = tokens.position
+        BracketParser().read(tokens)
         tokens.increase_open_brackets()
 
         parameters = ParametersParser().read(tokens)
 
-        bracket_closed = BracketParser().read(tokens)
+        BracketParser().read(tokens)
         tokens.decrease_open_brackets()
 
-        return CommandPostfix(bracket_open, parameters, bracket_closed)
+        return CommandPostfix(position, parameters)
 
 
 class MemberAccessPostfixParser(SxParser[MemberAccessPostfix]):
 
     def read(self, tokens: TokenStream) -> MemberAccessPostfix:
-        dot = DotParser().read(tokens)
+        position = tokens.position
+        DotParser().read(tokens)
         name = WordExpressionParser().read(tokens)
-        return MemberAccessPostfix(dot, name)
+        return MemberAccessPostfix(position, name)
 
 
 class ArrayPostfixParser(SxParser[SubscriptPostfix]):
 
     def read(self, tokens: TokenStream) -> SubscriptPostfix:
-        bracket_open = SquareBracketParser().read(tokens)
+        position = tokens.position
+        SquareBracketParser().read(tokens)
         tokens.increase_open_brackets()
 
         elements = []
@@ -104,10 +107,10 @@ class ArrayPostfixParser(SxParser[SubscriptPostfix]):
             if tokens.is_prefix_comma():
                 CommaParser().read(tokens)
 
-        bracket_close = SquareBracketParser().read(tokens)
+        SquareBracketParser().read(tokens)
         tokens.decrease_open_brackets()
 
-        return SubscriptPostfix(bracket_open, elements, bracket_close)
+        return SubscriptPostfix(position, elements)
 
 
 class ExpressionParser(SxParser[ExpressionABC]):

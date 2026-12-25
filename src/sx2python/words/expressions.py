@@ -1,9 +1,7 @@
-from abc import ABC, abstractmethod
+from abc import ABC
 from dataclasses import dataclass
 
-from sx2python.enums import ExpType
-from sx2python.position import Position
-from sx2python.words.symbol import Bracket, Operator, Symbol
+from sx2python.words.symbol import Operator
 from sx2python.words.word import Word, WordABC
 
 
@@ -44,7 +42,6 @@ class Variable(WordExpressionABC):
         return self.word.content
 
 
-
 @dataclass(frozen=True)
 class Parameters(WordABC):
     parameters: tuple[ExpressionABC, ...]
@@ -53,10 +50,6 @@ class Parameters(WordABC):
     def content(self) -> str:
         return ",".join(p.content for p in self.parameters)
 
-    @property
-    def parameters(self) -> tuple[ExpressionABC, ...]:
-        return self.parameters
-
 
 @dataclass(frozen=True)
 class CommandPostfix(WordABC):
@@ -64,7 +57,7 @@ class CommandPostfix(WordABC):
 
     @property
     def content(self) -> str:
-        return  self.parameters.content
+        return  f"({self.parameters.content})"
 
 
 @dataclass(frozen=True)
@@ -104,7 +97,7 @@ class BracketExpression(ExpressionABC):
 
     @property
     def content(self) -> str:
-        return self.expression.content
+        return f"({self.expression.content})"
 
 @dataclass(frozen=True)
 class SubscriptABC(WordABC, ABC):
@@ -139,14 +132,12 @@ class SliceSubscript(SubscriptABC):
 
 @dataclass(frozen=True)
 class SubscriptPostfix(ExpressionABC):
-    bracket_open: Bracket
     elements: tuple[SubscriptABC, ...]
-    bracket_close: Bracket
 
     @property
     def content(self) -> str:
         elements_str = ",".join(e.content for e in self.elements)
-        return self.bracket_open.content + elements_str + self.bracket_close.content
+        return f"[{elements_str}]"
 
 
 @dataclass(frozen=True)
@@ -176,4 +167,4 @@ class MemberAccess(ExpressionABC):
 
     @property
     def content(self) -> str:
-        return self.expression.content + self.member_access_postfix.content
+        return f"{self.expression.content}.{self.member_access_postfix.content}"
