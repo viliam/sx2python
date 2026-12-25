@@ -128,11 +128,11 @@ class ExpressionParser(SxParser[ExpressionABC]):
 
         while True:
             if tokens.is_prefix_command_postfix():
-                expr = Command(expr, CommandPostfixParser().read(tokens))
+                expr = Command(expr.position, expr, CommandPostfixParser().read(tokens))
             elif tokens.is_prefix_array_postfix():
-                expr = Subscript(expr, ArrayPostfixParser().read(tokens))
+                expr = Subscript(expr.position, expr, ArrayPostfixParser().read(tokens))
             elif tokens.is_prefix_member_access_postfix():
-                expr = MemberAccess(expr, MemberAccessPostfixParser().read(tokens))
+                expr = MemberAccess(expr.position, expr, MemberAccessPostfixParser().read(tokens))
             else:
                 break
 
@@ -144,7 +144,7 @@ class ExpressionParser(SxParser[ExpressionABC]):
 
         if tokens.is_prefix_operator():
             operator = OperatorExpressionParser().read(tokens)
-            return Expression(expr, operator, ExpressionParser().read(tokens))
+            return Expression(expr.position, expr, operator, ExpressionParser().read(tokens))
 
         if not tokens.is_prefix_expression_delimiter():
             raise SxError.at(token, SxErrorType.INVALID_END_OF_EXPRESSION)
@@ -155,11 +155,11 @@ class ExpressionParser(SxParser[ExpressionABC]):
 class BracketExpressionParser(SxParser[ExpressionABC]):
 
     def read(self, tokens: TokenStream) -> ExpressionABC:
-        z1 = BracketParser().read(tokens)
+        BracketParser().read(tokens)
         tokens.increase_open_brackets()
 
         ex = ExpressionParser().read(tokens)
 
-        z2 = BracketParser().read(tokens)
+        BracketParser().read(tokens)
         tokens.decrease_open_brackets()
-        return BracketExpression(z1, ex, z2)
+        return BracketExpression(ex.position, ex)

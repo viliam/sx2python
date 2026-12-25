@@ -3,7 +3,7 @@ from sx2python.parsers.parser import SxParser
 from sx2python.parsers.symbols_parsers import AssignmentParser
 from sx2python.parsers.word_parser import WordParser
 from sx2python.token_stream import TokenStream
-from sx2python.words.statements.assignment import Assignment, NameTarget
+from sx2python.words.statements.assignment import Assignment, NameTarget, TargetABC
 
 
 class AssignParser(SxParser[Assignment]):
@@ -12,13 +12,13 @@ class AssignParser(SxParser[Assignment]):
         word = WordParser().read(tokens)
         op_assign = AssignmentParser().read(tokens)
         expression = ExpressionParser().read(tokens)
-        return Assignment(NameTarget(word), op_assign, expression)
+        return Assignment(word.position, NameTarget(word), op_assign, expression)
 
 
 # TODO, vytvor TargetParser, +
 
-class TargetParser(SxParser[Target]):
-    def read(self, tokens: TokenStream) -> Target:
+class TargetParser(SxParser[TargetABC]):
+    def read(self, tokens: TokenStream) -> TargetABC:
         #skontroluj zatvorky [] alebo ()
 
         #nacitaj attribut  (moze byt named, slide alebo member access)

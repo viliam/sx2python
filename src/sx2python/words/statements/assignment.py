@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from abc import ABC
 from dataclasses import dataclass
 
 from sx2python.position import Position
@@ -11,7 +12,7 @@ from sx2python.words.word import Word, WordABC
 
 @dataclass(frozen=True)
 class Assignment(StatementABC):
-    target: Target
+    target: TargetABC
     value: ExpressionABC
 
     @property
@@ -24,19 +25,24 @@ class Assignment(StatementABC):
 
 @dataclass(frozen=True)
 class AugmentedAssign(StatementABC):
-    target:  NameTarget | AttributeTarget | SubscriptTarget
+    target:  NameTarget | AttributeTarget # | SubscriptTarget
     op_assign: Operator
     value: ExpressionABC
 
 
 @dataclass(frozen=True)
-class Target(WordABC):
+class TargetABC(WordABC, ABC):
     pass
 
 
 @dataclass(frozen=True)
-class NameTarget(Target):
+class NameTarget(TargetABC):
     name: Word
+
+    @property
+    def content(self) -> str:
+        return self.name.content
+
 
 # x = 42
 # count += 1
@@ -44,8 +50,14 @@ class NameTarget(Target):
 
 
 @dataclass(frozen=True)
-class AttributeTarget(Target):
+class AttributeTarget(TargetABC):
     value: MemberAccess   # MemberAccess
     attr: str
+
+    @property
+    def content(self) -> str:
+        return f"{self.value.content}.{self.attr}"
+
+
 # node.line = 10
 # parser.state.depth += 1
