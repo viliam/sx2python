@@ -5,8 +5,6 @@ from sx2python.token_stream import Continuation, EndOfInput, InvalidToken, LineB
 from sx2python.words.symbol import (
     BracketKind,
     CloseBracket,
-    Dot,
-    DotKind,
     OpenBracket,
     Operator,
     OperatorKind,
@@ -71,9 +69,9 @@ class Lexer:
                 continue
 
             position = Position(index, row)
-            if char.isalnum():
+            if char.isalnum() or char == "_":
                 end = index + 1
-                while end < len(line) and line[end].isalnum():
+                while end < len(line) and (line[end].isalnum() or line[end] == "_"):
                     end += 1
                 tokens.append(Word(position, line[index:end]))
                 index = end
@@ -132,10 +130,6 @@ class Lexer:
             if line.startswith(kind.token, index):
                 return Separator(position, kind)
 
-        for kind in DotKind:
-            if line.startswith(kind.token, index):
-                return Dot(position, kind)
-
         return None
 
 # - **78–79:** Statická metóda prijíma riadok, index znaku a jeho pozíciu. Vracia symbol alebo `None`.
@@ -145,5 +139,4 @@ class Lexer:
 # - **86–87:** Podobne hľadá zodpovedajúcu zátvorku.
 # - **88–90:** Vráti `OpenBracket` alebo `CloseBracket` podľa jej druhu.
 # - **92–94:** Hľadá oddeľovač a pri zhode vráti `Separator`.
-# - **96–98:** Hľadá bodku a pri zhode vráti `Dot`.
 # - **100:** Ak nič nerozpoznala, vráti `None`.

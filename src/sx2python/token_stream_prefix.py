@@ -2,10 +2,9 @@ from sx2python.enums import ReservedWordEnum
 from sx2python.words.symbol import (
     BracketKind,
     CloseBracket,
-    Dot,
+    OpenBracket,
     Operator,
     OperatorKind,
-    OpenBracket,
     Separator,
     SeparatorKind,
 )
@@ -22,7 +21,7 @@ class TokenStreamPrefixMixin:
 
         token = self.peek_in_expression()
         if isinstance(token, Word):
-            return token.content[:1].isalpha() and not ReservedWordEnum.is_word(token.content)
+            return (token.content[:1].isalpha() or token.content[:1] == "_") and not ReservedWordEnum.is_word(token.content)
         return isinstance(token, InvalidToken) and token.content == "_"
 
     def is_prefix_operator(self) -> bool:
@@ -64,15 +63,26 @@ class TokenStreamPrefixMixin:
         return self.is_prefix_square_bracket_open()
 
     def is_prefix_member_access_postfix(self) -> bool:
-        return isinstance(self.peek_non_expression(), Dot)
+        token = self.peek_non_expression()
+        return isinstance(token, Separator) and token.kind == SeparatorKind.DOT
 
     def is_prefix_expression_delimiter(self) -> bool:
         token = self.peek_in_expression()
         return (
-            isinstance(token, Dot)
-            or (isinstance(token, CloseBracket) and token.kind in (
-                BracketKind.ROUND_CLOSE,
-                BracketKind.SQUARE_CLOSE,
-            ))
-            or (isinstance(token, Separator) and token.kind == SeparatorKind.COMMA)
+                isinstance(token, Separator)
+                and token.kind in (
+                    SeparatorKind.DOT,
+                    SeparatorKind.COMMA,
+                    SeparatorKind.COLON,
+                )
+        ) or (
+                isinstance(token, CloseBracket)
+                and token.kind in (
+                    BracketKind.ROUND_CLOSE,
+                    BracketKind.SQUARE_CLOSE,
+                )
         )
+
+    def is_prefix_colon(self) -> bool:
+        token = self.peek_in_expression()
+        return isinstance(token, Separator) and token.kind == SeparatorKind.COLON

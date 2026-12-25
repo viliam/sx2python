@@ -75,6 +75,19 @@ def test_read_chained_member_access():
     assert result.content == "a.b.c"
 
 
+@pytest.mark.parametrize("word", ["nejaka_variable", "_leading", "trailing_", "many__underscores2"])
+def test_read_variable_with_underscores(word):
+    result = ExpressionParser().read(Lexer().tokenize([word]))
+
+    assert result.content == word
+
+
+def test_read_underscore_variable_adjacent_to_operator():
+    result = ExpressionParser().read(Lexer().tokenize(["nejaka_variable+_other"]))
+
+    assert result.content == "nejaka_variable+_other"
+
+
 def test_read_member_access_with_command():
     tokens = Lexer().tokenize(["obj.method(1)"])
     result = ExpressionParser().read(tokens)

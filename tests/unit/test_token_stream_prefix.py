@@ -35,6 +35,9 @@ def test_integer_prefix(source, expected):
     ("source", "expected"),
     [
         pytest.param("name", True, id="variable"),
+        pytest.param("name_with_underscores2", True, id="underscored-variable"),
+        pytest.param("_leading", True, id="leading-underscore-variable"),
+        pytest.param("trailing_", True, id="trailing-underscore-variable"),
         pytest.param("int", False, id="data-type"),
         pytest.param("and", False, id="operator"),
         pytest.param("_", True, id="underscore"),
@@ -86,11 +89,16 @@ def test_bracket_prefixes(method_name, source, expected):
     [
         pytest.param("is_prefix_comma", ",", True, id="comma"),
         pytest.param("is_prefix_comma", ";", False, id="semicolon"),
+        pytest.param("is_prefix_comma", ".", False, id="dot-not-comma"),
+        pytest.param("is_prefix_comma", ":", False, id="colon-not-comma"),
         pytest.param("is_prefix_command_postfix", "(", True, id="command-postfix"),
         pytest.param("is_prefix_command_postfix", "[", False, id="array-not-command-postfix"),
         pytest.param("is_prefix_array_postfix", "[", True, id="array-postfix"),
         pytest.param("is_prefix_array_postfix", "(", False, id="command-not-array-postfix"),
         pytest.param("is_prefix_member_access_postfix", ".", True, id="member-access"),
+        pytest.param("is_prefix_member_access_postfix", ",", False, id="comma-not-member-access"),
+        pytest.param("is_prefix_member_access_postfix", ":", False, id="colon-not-member-access"),
+        pytest.param("is_prefix_member_access_postfix", ";", False, id="semicolon-not-member-access"),
         pytest.param("is_prefix_member_access_postfix", "+", False, id="operator"),
     ],
 )
@@ -109,6 +117,7 @@ def test_comma_and_postfix_prefixes(method_name, source, expected):
         pytest.param("[", False, id="square-open"),
         pytest.param("}", False, id="curly-close"),
         pytest.param(";", False, id="semicolon"),
+        pytest.param(":", False, id="colon"),
         pytest.param("+", False, id="operator"),
         pytest.param("name", False, id="variable"),
         pytest.param("", False, id="empty"),
@@ -116,6 +125,19 @@ def test_comma_and_postfix_prefixes(method_name, source, expected):
 )
 def test_expression_delimiter_prefixes(source, expected):
     _assert_prefix("is_prefix_expression_delimiter", source, expected)
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        pytest.param(":", True, id="colon"),
+        pytest.param(".", False, id="dot"),
+        pytest.param(",", False, id="comma"),
+        pytest.param(";", False, id="semicolon"),
+    ],
+)
+def test_colon_prefix_is_specific_to_colon_separator(source, expected):
+    _assert_prefix("is_prefix_colon", source, expected)
 
 
 @pytest.mark.parametrize(
@@ -133,6 +155,7 @@ def test_expression_delimiter_prefixes(source, expected):
         pytest.param("is_prefix_array_postfix", id="array-postfix"),
         pytest.param("is_prefix_member_access_postfix", id="member-access-postfix"),
         pytest.param("is_prefix_expression_delimiter", id="expression-delimiter"),
+        pytest.param("is_prefix_colon", id="colon"),
     ],
 )
 def test_eof_returns_false_for_all_prefix_predicates(method_name):

@@ -5,13 +5,11 @@ from sx2python.common import SxError
 from sx2python.enums import SxErrorType
 from sx2python.parsers.parser import SxParser
 from sx2python.position import Position
-from sx2python.token_stream import EndOfInput, TokenStream, ensure_not_end_of_file
+from sx2python.token_stream import TokenStream, ensure_not_end_of_file
 from sx2python.words.symbol import (
     Bracket,
     BracketKind,
     CloseBracket,
-    Dot,
-    DotKind,
     OpenBracket,
     Operator,
     OperatorKind,
@@ -120,13 +118,22 @@ class SquareBracketParser(SymbolAbstractParser[Bracket]):
                 raise SxError.at_position(position, self.exception_type)
 
 
-class DotParser(SymbolAbstractParser[Dot]):
+class DotParser(SymbolAbstractParser[Separator]):
 
-    symbols = set(DotKind)
+    symbols = {SeparatorKind.DOT}
     exception_type = SxErrorType.EXPECTED_TOKEN
 
-    def create(self, position: Position, kind: SymbolKind) -> Dot:
-        return Dot(position, kind)
+    def create(self, position: Position, kind: SymbolKind) -> Separator:
+        return Separator(position, kind)
+
+
+class ColonParser(SymbolAbstractParser[Separator]):
+
+    symbols = {SeparatorKind.COLON}
+    exception_type = SxErrorType.EXPECTED_TOKEN
+
+    def create(self, position: Position, kind: SymbolKind) -> Separator:
+        return Separator(position, kind)
 
 
 class AssignmentParser(SymbolAbstractParser[Operator]):

@@ -37,30 +37,11 @@ class Symbol(WordABC):
         return self._content
 
 
-class DotKind(_SymbolKindMixin, Enum):
-    DOT = "."
-
-    def __init__(self, token: str):
-        self._token = token
-
-    @property
-    def token(self) -> str:
-        return self._token
-
-
-@dataclass(frozen=True, init=False)
-class Dot(Symbol):
-    kind: DotKind
-
-    def __init__(self, position: Position, kind: DotKind):
-        object.__setattr__(self, "position", position)
-        object.__setattr__(self, "_content", kind.token)
-        object.__setattr__(self, "kind", kind)
-
-
 class SeparatorKind(_SymbolKindMixin, Enum):
     COMMA = ","
     SEMICOLON = ";"
+    COLON = ":"
+    DOT = "."
 
     def __init__(self, token: str):
         self._token = token

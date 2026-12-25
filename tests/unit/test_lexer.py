@@ -6,8 +6,6 @@ from sx2python.token_stream import Continuation, EndOfInput, InvalidToken, LineB
 from sx2python.words.symbol import (
     BracketKind,
     CloseBracket,
-    Dot,
-    DotKind,
     OpenBracket,
     Operator,
     OperatorKind,
@@ -28,7 +26,7 @@ from sx2python.words.word import Word
                 (Word, "4", Position(11, 0), None),
                 (Separator, ",", Position(12, 0), SeparatorKind.COMMA),
                 (Word, "obj", Position(14, 0), None),
-                (Dot, ".", Position(17, 0), DotKind.DOT),
+                (Separator, ".", Position(17, 0), SeparatorKind.DOT),
                 (Word, "name", Position(18, 0), None),
                 (EndOfInput, "", Position(22, 0), None),
             ],
@@ -42,6 +40,19 @@ from sx2python.words.word import Word
                 (EndOfInput, "", Position(10, 0), None),
             ],
             id="numeric-and-alphabetic-words",
+        ),
+        pytest.param(
+            ["_a m_n z_ q__2+x"],
+            [
+                (Word, "_a", Position(0, 0), None),
+                (Word, "m_n", Position(3, 0), None),
+                (Word, "z_", Position(7, 0), None),
+                (Word, "q__2", Position(10, 0), None),
+                (Operator, "+", Position(14, 0), OperatorKind.PLUS),
+                (Word, "x", Position(15, 0), None),
+                (EndOfInput, "", Position(16, 0), None),
+            ],
+            id="underscores-in-words",
         ),
         pytest.param(
             ["** // <= >= == != && ||"],
@@ -70,7 +81,7 @@ from sx2python.words.word import Word
             id="reserved-word-prefixes",
         ),
         pytest.param(
-            ["({[)]},;."],
+            ["({[)]},;:."],
             [
                 (OpenBracket, "(", Position(0, 0), BracketKind.ROUND_OPEN),
                 (OpenBracket, "{", Position(1, 0), BracketKind.CURLY_OPEN),
@@ -80,8 +91,9 @@ from sx2python.words.word import Word
                 (CloseBracket, "}", Position(5, 0), BracketKind.CURLY_CLOSE),
                 (Separator, ",", Position(6, 0), SeparatorKind.COMMA),
                 (Separator, ";", Position(7, 0), SeparatorKind.SEMICOLON),
-                (Dot, ".", Position(8, 0), DotKind.DOT),
-                (EndOfInput, "", Position(9, 0), None),
+                (Separator, ":", Position(8, 0), SeparatorKind.COLON),
+                (Separator, ".", Position(9, 0), SeparatorKind.DOT),
+                (EndOfInput, "", Position(10, 0), None),
             ],
             id="symbols",
         ),

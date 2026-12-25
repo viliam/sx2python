@@ -4,9 +4,13 @@ from sx2python.common import SxError
 from sx2python.enums import ReservedWordGroupEnum, SxErrorType
 from sx2python.lexer import Lexer
 from sx2python.parsers.reserved_word_parser import ReservedWordAbstractParser
-from sx2python.parsers.symbols_parsers import BracketParser, OperatorExpressionParser
+from sx2python.parsers.symbols_parsers import (
+    BracketParser,
+    DotParser,
+    OperatorExpressionParser, ColonParser,
+)
 from sx2python.position import Position
-from sx2python.words.symbol import Bracket, Operator, OperatorKind
+from sx2python.words.symbol import Bracket, Operator, OperatorKind, Separator, SeparatorKind
 from sx2python.words.word import Word
 
 
@@ -40,6 +44,40 @@ def test_bracket_parser_reports_wrong_token_without_source_context():
     assert context.value.typ == SxErrorType.EXPECTED_BRACKET
     assert context.value.position == Position(0, 0)
     assert context.value.source_line is None
+    assert tokens.position == Position(0, 0)
+
+
+@pytest.mark.parametrize(
+    ("source", "parser", "kind"),
+    [
+        pytest.param(".", DotParser, SeparatorKind.DOT, id="dot"),
+        pytest.param(":", ColonParser, SeparatorKind.COLON, id="colon"),
+    ],
+)
+def test_separator_parser_reads_its_specific_separator(source, parser, kind):
+    tokens = Lexer().tokenize([source])
+
+    result = parser().read(tokens)
+
+    assert isinstance(result, Separator)
+    assert result.kind == kind
+    assert tokens.position == Position(1, 0)
+
+
+@pytest.mark.parametrize(
+    ("source", "parser"),
+    [
+        pytest.param(":", DotParser, id="dot-parser-rejects-colon"),
+        pytest.param(".", ColonParser, id="colon-parser-rejects-dot"),
+    ],
+)
+def test_separator_parser_rejects_other_separator_without_consuming(source, parser):
+    tokens = Lexer().tokenize([source])
+
+    with pytest.raises(SxError) as context:
+        parser().read(tokens)
+
+    assert context.value.typ == SxErrorType.EXPECTED_TOKEN
     assert tokens.position == Position(0, 0)
 
 
