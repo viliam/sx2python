@@ -1,7 +1,7 @@
 from abc import ABC
 from dataclasses import dataclass
 
-from sx2python.words.symbol import Operator
+from sx2python.words.symbols import Symbol
 from sx2python.words.word import Word, WordABC
 
 
@@ -83,7 +83,7 @@ class Integer(WordExpressionABC):
 @dataclass(frozen=True)
 class Expression(ExpressionABC):
     v1: ExpressionABC
-    op: Operator
+    op: Symbol
     v2: ExpressionABC
 
     @property

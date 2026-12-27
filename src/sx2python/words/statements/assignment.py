@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from sx2python.position import Position
 from sx2python.words.expressions import ExpressionABC, MemberAccess
 from sx2python.words.statements.statements import StatementABC
-from sx2python.words.symbol import Operator
+from sx2python.words.symbols import Symbol
 from sx2python.words.word import Word, WordABC
 
 
@@ -26,7 +26,7 @@ class Assignment(StatementABC):
 @dataclass(frozen=True)
 class AugmentedAssign(StatementABC):
     target:  NameTarget | AttributeTarget # | SubscriptTarget
-    op_assign: Operator
+    op_assign: Symbol
     value: ExpressionABC
 
 

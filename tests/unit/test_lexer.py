@@ -3,15 +3,7 @@ import pytest
 from sx2python.lexer import Lexer
 from sx2python.position import Position
 from sx2python.token_stream import Continuation, EndOfInput, InvalidToken, LineBreak
-from sx2python.words.symbol import (
-    BracketKind,
-    CloseBracket,
-    OpenBracket,
-    Operator,
-    OperatorKind,
-    Separator,
-    SeparatorKind,
-)
+from sx2python.words.symbols import Symbol, SymbolKind
 from sx2python.words.word import Word
 
 
@@ -22,11 +14,11 @@ from sx2python.words.word import Word
             ["  item23 + 4, obj.name"],
             [
                 (Word, "item23", Position(2, 0), None),
-                (Operator, "+", Position(9, 0), OperatorKind.PLUS),
+                (Symbol, "+", Position(9, 0), SymbolKind.PLUS),
                 (Word, "4", Position(11, 0), None),
-                (Separator, ",", Position(12, 0), SeparatorKind.COMMA),
+                (Symbol, ",", Position(12, 0), SymbolKind.COMMA),
                 (Word, "obj", Position(14, 0), None),
-                (Separator, ".", Position(17, 0), SeparatorKind.DOT),
+                (Symbol, ".", Position(17, 0), SymbolKind.DOT),
                 (Word, "name", Position(18, 0), None),
                 (EndOfInput, "", Position(22, 0), None),
             ],
@@ -48,7 +40,7 @@ from sx2python.words.word import Word
                 (Word, "m_n", Position(3, 0), None),
                 (Word, "z_", Position(7, 0), None),
                 (Word, "q__2", Position(10, 0), None),
-                (Operator, "+", Position(14, 0), OperatorKind.PLUS),
+                (Symbol, "+", Position(14, 0), SymbolKind.PLUS),
                 (Word, "x", Position(15, 0), None),
                 (EndOfInput, "", Position(16, 0), None),
             ],
@@ -57,23 +49,34 @@ from sx2python.words.word import Word
         pytest.param(
             ["** // <= >= == != && ||"],
             [
-                (Operator, "**", Position(0, 0), OperatorKind.EXPONENT),
-                (Operator, "//", Position(3, 0), OperatorKind.FLOOR_DIVISION),
-                (Operator, "<=", Position(6, 0), OperatorKind.SMALLER_EQUAL),
-                (Operator, ">=", Position(9, 0), OperatorKind.GREATER_EQUAL),
-                (Operator, "==", Position(12, 0), OperatorKind.EQUAL),
-                (Operator, "!=", Position(15, 0), OperatorKind.UNEQUAL),
-                (Operator, "&&", Position(18, 0), OperatorKind.AND_STRONG),
-                (Operator, "||", Position(21, 0), OperatorKind.OR_STRONG),
+                (Symbol, "**", Position(0, 0), SymbolKind.EXPONENT),
+                (Symbol, "//", Position(3, 0), SymbolKind.FLOOR_DIVISION),
+                (Symbol, "<=", Position(6, 0), SymbolKind.SMALLER_EQUAL),
+                (Symbol, ">=", Position(9, 0), SymbolKind.GREATER_EQUAL),
+                (Symbol, "==", Position(12, 0), SymbolKind.EQUAL),
+                (Symbol, "!=", Position(15, 0), SymbolKind.UNEQUAL),
+                (Symbol, "&&", Position(18, 0), SymbolKind.AND_STRONG),
+                (Symbol, "||", Position(21, 0), SymbolKind.OR_STRONG),
                 (EndOfInput, "", Position(23, 0), None),
             ],
             id="operators",
         ),
         pytest.param(
+            ["**= //= <<= >>="],
+            [
+                (Symbol, "**=", Position(0, 0), SymbolKind.POW_ASSIGN),
+                (Symbol, "//=", Position(4, 0), SymbolKind.FLOORDIV_ASSIGN),
+                (Symbol, "<<=", Position(8, 0), SymbolKind.SHL_ASSIGN),
+                (Symbol, ">>=", Position(12, 0), SymbolKind.SHR_ASSIGN),
+                (EndOfInput, "", Position(15, 0), None),
+            ],
+            id="longest-assignment-symbols",
+        ),
+        pytest.param(
             ["and or candy origin"],
             [
-                (Word, "and", Position(0, 0), None),
-                (Word, "or", Position(4, 0), None),
+                (Symbol, "and", Position(0, 0),  SymbolKind.AND),
+                (Symbol, "or", Position(4, 0), SymbolKind.OR),
                 (Word, "candy", Position(7, 0), None),
                 (Word, "origin", Position(13, 0), None),
                 (EndOfInput, "", Position(19, 0), None),
@@ -83,16 +86,16 @@ from sx2python.words.word import Word
         pytest.param(
             ["({[)]},;:."],
             [
-                (OpenBracket, "(", Position(0, 0), BracketKind.ROUND_OPEN),
-                (OpenBracket, "{", Position(1, 0), BracketKind.CURLY_OPEN),
-                (OpenBracket, "[", Position(2, 0), BracketKind.SQUARE_OPEN),
-                (CloseBracket, ")", Position(3, 0), BracketKind.ROUND_CLOSE),
-                (CloseBracket, "]", Position(4, 0), BracketKind.SQUARE_CLOSE),
-                (CloseBracket, "}", Position(5, 0), BracketKind.CURLY_CLOSE),
-                (Separator, ",", Position(6, 0), SeparatorKind.COMMA),
-                (Separator, ";", Position(7, 0), SeparatorKind.SEMICOLON),
-                (Separator, ":", Position(8, 0), SeparatorKind.COLON),
-                (Separator, ".", Position(9, 0), SeparatorKind.DOT),
+                (Symbol, "(", Position(0, 0), SymbolKind.ROUND_OPEN),
+                (Symbol, "{", Position(1, 0), SymbolKind.CURLY_OPEN),
+                (Symbol, "[", Position(2, 0), SymbolKind.SQUARE_OPEN),
+                (Symbol, ")", Position(3, 0), SymbolKind.ROUND_CLOSE),
+                (Symbol, "]", Position(4, 0), SymbolKind.SQUARE_CLOSE),
+                (Symbol, "}", Position(5, 0), SymbolKind.CURLY_CLOSE),
+                (Symbol, ",", Position(6, 0), SymbolKind.COMMA),
+                (Symbol, ";", Position(7, 0), SymbolKind.SEMICOLON),
+                (Symbol, ":", Position(8, 0), SymbolKind.COLON),
+                (Symbol, ".", Position(9, 0), SymbolKind.DOT),
                 (EndOfInput, "", Position(10, 0), None),
             ],
             id="symbols",
@@ -101,7 +104,7 @@ from sx2python.words.word import Word
             ["a + " + "\\", "  b", "", "c"],
             [
                 (Word, "a", Position(0, 0), None),
-                (Operator, "+", Position(2, 0), OperatorKind.PLUS),
+                (Symbol, "+", Position(2, 0), SymbolKind.PLUS),
                 (Continuation, "\\", Position(4, 0), None),
                 (LineBreak, "\n", Position(5, 0), None),
                 (Word, "b", Position(2, 1), None),
@@ -142,7 +145,7 @@ from sx2python.words.word import Word
 def test_tokenizes_expected_tokens_and_positions(lines, expected_tokens):
     stream = Lexer().tokenize(lines)
     actual_tokens = [
-        (type(token), token.content, token.position, getattr(token, "kind", None)) for token in stream.tokens
+        (type(token), token.content, token.position, getattr(token, "symbol_kind", None)) for token in stream.tokens
     ]
 
     assert expected_tokens == actual_tokens

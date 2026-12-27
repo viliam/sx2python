@@ -5,7 +5,7 @@ from sx2python.enums import SxErrorType
 from sx2python.lexer import Lexer
 from sx2python.position import Position
 from sx2python.token_stream import EndOfInput, LineBreak
-from sx2python.words.symbol import Operator
+from sx2python.words.symbols import Symbol
 from sx2python.words.word import Word
 
 
@@ -17,8 +17,8 @@ def test_peek_is_non_destructive_and_consume_advances():
     assert stream.position == Position(0, 0)
     assert isinstance(stream.consume(), Word)
     assert stream.position == Position(1, 0)
-    assert isinstance(stream.peek(), Operator)
-    assert isinstance(stream.consume(), Operator)
+    assert isinstance(stream.peek(), Symbol)
+    assert isinstance(stream.consume(), Symbol)
     assert stream.position == Position(3, 0)
     assert stream.consume().content == "b"
     assert isinstance(stream.peek(), EndOfInput)

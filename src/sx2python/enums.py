@@ -7,9 +7,7 @@ class SxErrorType(Enum):
     EXPECTED_INT = auto()
     UNEXPECTED_PREFIX = auto()
     EXPECTED_DATA_TYPE = auto()
-    EXPECTED_BRACKET = auto()
-    EXPECTED_OPERATOR = auto()
-    EXPECTED_OP_ASSIGNMENT = auto()
+    EXPECTED_SYMBOL = auto()
     EXPECTED_TOKEN = auto()
     UNKNOWN_OPERATOR = auto()
 

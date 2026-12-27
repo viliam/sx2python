@@ -1,13 +1,6 @@
 from sx2python.common import SxError
 from sx2python.enums import SxErrorType
 from sx2python.parsers.parser import SxParser
-from sx2python.parsers.symbols_parsers import (
-    BracketParser,
-    CommaParser,
-    DotParser,
-    OperatorExpressionParser,
-    SquareBracketParser, ColonParser,
-)
 from sx2python.parsers.word_parser import WordExpressionParser
 from sx2python.token_stream import TokenStream, ensure_not_end_of_file
 from sx2python.words.expressions import (
@@ -24,6 +17,7 @@ from sx2python.words.expressions import (
     Parameters,
     Variable, SubscriptABC, SliceSubscript, IndexSubscript,
 )
+from sx2python.words.symbols import SymbolKind, SymbolGroup
 
 
 class IntegerParser(SxParser[Integer]):
@@ -53,7 +47,7 @@ class ParametersParser(SxParser[Parameters]):
         while not tokens.is_prefix_bracket_closed():
             params.append(ExpressionParser().read(tokens))
             if tokens.is_prefix_comma():
-                CommaParser().read(tokens)
+                tokens.consume_symbol( SymbolKind.COMMA)
 
         return Parameters(first_param_pos, tuple(params))
 
@@ -74,12 +68,12 @@ class CommandPostfixParser(SxParser[CommandPostfix]):
 
     def read(self, tokens: TokenStream) -> CommandPostfix:
         position = tokens.position
-        BracketParser().read(tokens)
+        tokens.consume_symbol( SymbolKind.ROUND_OPEN)
         tokens.increase_open_brackets()
 
         parameters = ParametersParser().read(tokens)
 
-        BracketParser().read(tokens)
+        tokens.consume_symbol( SymbolKind.ROUND_CLOSE)
         tokens.decrease_open_brackets()
 
         return CommandPostfix(position, parameters)
@@ -89,7 +83,7 @@ class MemberAccessPostfixParser(SxParser[MemberAccessPostfix]):
 
     def read(self, tokens: TokenStream) -> MemberAccessPostfix:
         position = tokens.position
-        DotParser().read(tokens)
+        tokens.consume_symbol( SymbolKind.DOT)
         name = WordExpressionParser().read(tokens)
         return MemberAccessPostfix(position, name)
 
@@ -109,18 +103,18 @@ class SubscriptParser(SxParser[SubscriptABC]):
         position = tokens.position
 
         if tokens.is_prefix_colon() :
-            ColonParser().read(tokens)
+            tokens.consume_symbol( SymbolKind.COLON)
             if tokens.is_prefix_square_bracket_closed() or tokens.is_prefix_comma() :
                 return SliceSubscript(position, None, None, None)
             if tokens.is_prefix_colon() :
-                ColonParser().read(tokens)
+                tokens.consume_symbol( SymbolKind.COLON)
                 return SliceSubscript(position, None, None, ExpressionParser().read(tokens))
 
             return SliceSubscript(position, None, ExpressionParser().read(tokens), None)
 
         exp = ExpressionParser().read(tokens)
         if tokens.is_prefix_colon() :
-            ColonParser().read(tokens)
+            tokens.consume_symbol( SymbolKind.COLON)
             if tokens.is_prefix_square_bracket_closed() or tokens.is_prefix_comma() :
                 return SliceSubscript(position, exp, None, None)
 
@@ -128,7 +122,7 @@ class SubscriptParser(SxParser[SubscriptABC]):
             if not tokens.is_prefix_colon() :
                 return SliceSubscript(position, exp, exp2, None)
 
-            ColonParser().read(tokens)
+            tokens.consume_symbol( SymbolKind.COLON)
             return SliceSubscript(position, exp, exp2, ExpressionParser().read(tokens))
 
         return IndexSubscript(position, exp)
@@ -138,16 +132,17 @@ class SubscriptPostfixParser(SxParser[SubscriptPostfix]):
 
     def read(self, tokens: TokenStream) -> SubscriptPostfix:
         position = tokens.position
-        SquareBracketParser().read(tokens)
+        tokens.consume_symbol( SymbolKind.SQUARE_OPEN)
+
         tokens.increase_open_brackets()
 
         elements = []
         while not tokens.is_prefix_square_bracket_closed():
             elements.append(SubscriptParser().read(tokens))
             if tokens.is_prefix_comma():
-                CommaParser().read(tokens)
+                tokens.consume_symbol( SymbolKind.COMMA)
 
-        SquareBracketParser().read(tokens)
+        tokens.consume_symbol( SymbolKind.SQUARE_CLOSE)
         tokens.decrease_open_brackets()
 
         return SubscriptPostfix(position, tuple(elements))
@@ -186,7 +181,7 @@ class ExpressionParser(SxParser[ExpressionABC]):
         ensure_not_end_of_file(token)
 
         if tokens.is_prefix_operator():
-            operator = OperatorExpressionParser().read(tokens)
+            operator = tokens.consume_symbol_by_group(SymbolGroup.OPERATOR)
             return Expression(expr.position, expr, operator, ExpressionParser().read(tokens))
 
         if not tokens.is_prefix_expression_delimiter():
@@ -198,11 +193,11 @@ class ExpressionParser(SxParser[ExpressionABC]):
 class BracketExpressionParser(SxParser[ExpressionABC]):
 
     def read(self, tokens: TokenStream) -> ExpressionABC:
-        BracketParser().read(tokens)
+        tokens.consume_symbol( SymbolKind.ROUND_OPEN)
         tokens.increase_open_brackets()
 
         ex = ExpressionParser().read(tokens)
 
-        BracketParser().read(tokens)
+        tokens.consume_symbol( SymbolKind.ROUND_CLOSE)
         tokens.decrease_open_brackets()
         return BracketExpression(ex.position, ex)

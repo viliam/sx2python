@@ -45,7 +45,7 @@ def test_incomplete_operator_prefix_is_validated_by_operator_parser():
     with pytest.raises(SxError) as context:
         ExpressionParser().read(Lexer().tokenize(["1 ! 2"]))
 
-    assert context.value.typ == SxErrorType.EXPECTED_OPERATOR
+    assert context.value.typ == SxErrorType.INVALID_END_OF_EXPRESSION
     assert context.value.position == Position(2, 0)
 
 

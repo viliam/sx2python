@@ -1,35 +1,33 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 
 from sx2python.common import SxError
 from sx2python.enums import SxErrorType
 from sx2python.position import Position
 from sx2python.token_stream_prefix import TokenStreamPrefixMixin
-from sx2python.words.symbol import Symbol
+from sx2python.words.symbols import Symbol, SymbolKind, SymbolGroup
 from sx2python.words.word import WordABC
 
 
-@dataclass(frozen=True, init=False)
-class LineBreak(Symbol):
-    def __init__(self, position: Position):
-        super().__init__(position, "\n")
+@dataclass(frozen=True)
+class LineBreak(WordABC):
+    content: str = "\n"
 
 
-@dataclass(frozen=True, init=False)
-class Continuation(Symbol):
-    def __init__(self, position: Position):
-        super().__init__(position, "\\")
+@dataclass(frozen=True)
+class Continuation(WordABC):
+    content: str = "\\"
 
 
-@dataclass(frozen=True, init=False)
-class InvalidToken(Symbol):
-    def __init__(self, position: Position, content: str):
-        super().__init__(position, content)
+@dataclass(frozen=True)
+class InvalidToken(WordABC):
+    content: str = ""
 
 
-@dataclass(frozen=True, init=False)
-class EndOfInput(Symbol):
-    def __init__(self, position: Position):
-        super().__init__(position, "")
+@dataclass(frozen=True)
+class EndOfInput(WordABC):
+    content: str = ""
 
 
 class TokenStream(TokenStreamPrefixMixin):
@@ -42,6 +40,14 @@ class TokenStream(TokenStreamPrefixMixin):
         self._position = Position(0, 0)
         self._open_brackets = 0
 
+    @contextmanager
+    def lookahead(self) -> Iterator["TokenStream"]:
+        saved_index = self._index
+        try:
+            yield self
+        finally:
+            self._index = saved_index
+
     @property
     def position(self) -> Position:
         return self._position
@@ -49,6 +55,10 @@ class TokenStream(TokenStreamPrefixMixin):
     @property
     def tokens(self) -> tuple[WordABC, ...]:
         return tuple(self._tokens)
+
+    def end_of_line(self) -> str:
+        return "".join( t.content for t in self._tokens[self._index:])
+
 
     def peek(self) -> WordABC:
         return self._tokens[self._index]
@@ -63,6 +73,24 @@ class TokenStream(TokenStreamPrefixMixin):
         else:
             self._position = Position(token.position.x + len(token.content), token.position.y)
         return token
+
+    def consume_symbol(self, symbol_kind: SymbolKind) -> Symbol:
+        token = self.peek()
+        ensure_not_end_of_file(token)
+        if not isinstance(token, Symbol) or token.symbol_kind != symbol_kind :
+            raise SxError.at(token, SxErrorType.EXPECTED_SYMBOL, f"Expected symbol '{symbol_kind}'")
+        self._index += 1
+        return Symbol(token.position, symbol_kind)
+
+    def consume_symbol_by_group(self, symbol_group: SymbolGroup) -> Symbol:
+        token = self.peek()
+        ensure_not_end_of_file(token)
+
+        if not SymbolKind.is_known_token(symbol_group, token.content)  :
+            raise SxError.at(token, SxErrorType.EXPECTED_SYMBOL, f"Expected symbol '{symbol_group}'")
+
+        self._index += 1
+        return Symbol(token.position, SymbolKind.get_symbol(token.content))
 
     def peek_non_expression(self) -> WordABC:
         return self._tokens[self._next_non_expression_token_index()]
