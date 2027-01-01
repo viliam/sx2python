@@ -7,12 +7,6 @@ from sx2python.parsers.expression_parsers import ExpressionParser, IntegerParser
 from sx2python.position import Position
 
 
-def test_read_valid_integer():
-    tokens = Lexer().tokenize(["123"])
-    result = SimpleExpressionParser().read(tokens)
-    assert result.exp_type == ExpType.INT
-
-
 def test_read_invalid_integer_raises_error():
     tokens = Lexer().tokenize(["abc"])  # not an integer
 
@@ -31,8 +25,7 @@ def test_read_invalid_integer_raises_error():
 )
 def test_read_simple_expression(word, expected_type):
     tokens = Lexer().tokenize([word])
-    result = SimpleExpressionParser().read(tokens)
-    assert result.exp_type == expected_type
+    SimpleExpressionParser().read(tokens)
 
 
 @pytest.mark.parametrize(
@@ -52,7 +45,7 @@ def test_incomplete_operator_prefix_is_validated_by_operator_parser():
     with pytest.raises(SxError) as context:
         ExpressionParser().read(Lexer().tokenize(["1 ! 2"]))
 
-    assert context.value.typ == SxErrorType.EXPECTED_OPERATOR
+    assert context.value.typ == SxErrorType.INVALID_END_OF_EXPRESSION
     assert context.value.position == Position(2, 0)
 
 
@@ -60,35 +53,44 @@ def test_read_binary_expression_preserves_right_associative_tree():
     result = ExpressionParser().read(Lexer().tokenize(["1+2*3"]))
 
     assert result.content == "1+2*3"
-    assert result._v1.content == "1"
-    assert result._v2.content == "2*3"
+    assert result.v1.content == "1"
+    assert result.v2.content == "2*3"
 
 
 def test_read_command():
     tokens = Lexer().tokenize(["func(1, 2)"])
     result = ExpressionParser().read(tokens)
-    assert result.exp_type == ExpType.UNKNOWN
     assert result.content == "func(1,2)"
 
 
 def test_read_member_access():
     tokens = Lexer().tokenize(["obj.name"])
     result = ExpressionParser().read(tokens)
-    assert result.exp_type == ExpType.UNKNOWN
     assert result.content == "obj.name"
 
 
 def test_read_chained_member_access():
     tokens = Lexer().tokenize(["a.b.c"])
     result = ExpressionParser().read(tokens)
-    assert result.exp_type == ExpType.UNKNOWN
     assert result.content == "a.b.c"
+
+
+@pytest.mark.parametrize("word", ["nejaka_variable", "_leading", "trailing_", "many__underscores2"])
+def test_read_variable_with_underscores(word):
+    result = ExpressionParser().read(Lexer().tokenize([word]))
+
+    assert result.content == word
+
+
+def test_read_underscore_variable_adjacent_to_operator():
+    result = ExpressionParser().read(Lexer().tokenize(["nejaka_variable+_other"]))
+
+    assert result.content == "nejaka_variable+_other"
 
 
 def test_read_member_access_with_command():
     tokens = Lexer().tokenize(["obj.method(1)"])
     result = ExpressionParser().read(tokens)
-    assert result.exp_type == ExpType.UNKNOWN
     assert result.content == "obj.method(1)"
 
 

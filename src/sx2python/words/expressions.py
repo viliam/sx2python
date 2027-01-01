@@ -1,202 +1,248 @@
-from abc import ABC, abstractmethod
+from abc import ABC
+from dataclasses import dataclass
 
-from sx2python.enums import ExpType
-from sx2python.position import Position
-from sx2python.words.symbol import Bracket, Operator, Symbol
+from sx2python.words.symbols import Symbol
 from sx2python.words.word import Word, WordABC
 
 
-class ExpressionABC(WordABC):
-    @property
-    @abstractmethod
-    def exp_type(self) -> ExpType: ...
+@dataclass(frozen=True)
+class ExpressionABC(WordABC, ABC):
+    pass
+    # @property
+    # @abstractmethod
+    # def exp_type(self) -> ExpType: ...
 
     # @abstractmethod
     # def visit(self, visitor):
     #     pass
 
+@dataclass(frozen=True)
+class WordExpressionABC(ExpressionABC, ABC):
+    pass
 
-class WordExpression(ExpressionABC, ABC):
-    def __init__(self, word: Word):
-        super().__init__(word.position)
-        self._content = word.content
+@dataclass(frozen=True)
+class Variable(WordExpressionABC):
+
+    word: Word
 
     @property
     def content(self) -> str:
-        return self._content
-
-
-class Variable(WordExpression):
-    def __init__(self, word: Word):
-        super().__init__(word)
-        self._exp_type = ExpType.UNKNOWN
+        return self.word.content
 
     @property
-    def exp_type(self) -> ExpType:
-        return self._exp_type
+    def content_debug(self) -> str:
+        return f"Variable[ {self.word.content_debug} ]"
 
 
+@dataclass(frozen=True)
 class Parameters(WordABC):
-    def __init__(self, position: Position, parameters: list[ExpressionABC]):
-        super().__init__(position)
-        self._parameters = parameters
+    parameters: tuple[ExpressionABC, ...]
 
     @property
     def content(self) -> str:
-        return ",".join(p.content for p in self._parameters)
+        return ",".join(p.content for p in self.parameters)
 
     @property
-    def parameters(self) -> list[ExpressionABC]:
-        return self._parameters
+    def content_debug(self) -> str:
+        c = ",".join(p.content_debug for p in self.parameters)
+
+        return f"Parameters[ {c} ]"
 
 
+@dataclass(frozen=True)
 class CommandPostfix(WordABC):
-    def __init__(self, bracket_open: Bracket, parameters: Parameters, bracket_close: Bracket):
-        super().__init__(bracket_open.position)
-        self._bracket_open = bracket_open
-        self._parameters = parameters
-        self._bracket_close = bracket_close
-
-    @property
-    def parameters(self) -> Parameters:
-        return self._parameters
+    parameters: Parameters
 
     @property
     def content(self) -> str:
-        return self._bracket_open.content + self._parameters.content + self._bracket_close.content
+        return  f"({self.parameters.content})"
+
+    @property
+    def content_debug(self) -> str:
+        return f"CommandPostfix[ {self.parameters.content_debug} ]"
 
 
+@dataclass(frozen=True)
 class Command(ExpressionABC):
-    def __init__(self, expression: ExpressionABC, command_postfix: CommandPostfix):
-        super().__init__(expression.position)
-        self._expression = expression
-        self._command_postfix = command_postfix
-
-    @property
-    def exp_type(self) -> ExpType:
-        return ExpType.UNKNOWN
+    expression: ExpressionABC
+    command_postfix: CommandPostfix
 
     @property
     def content(self) -> str:
-        return self._expression.content + self._command_postfix.content
-
-
-class DataType(WordExpression):
-    def __init__(self, word: Word):
-        super().__init__(word)
-        self._exp_type = ExpType.VOID
+        return self.expression.content + self.command_postfix.content
 
     @property
-    def exp_type(self) -> ExpType:
-        return self._exp_type
+    def content_debug(self) -> str:
+        return f"Command[ {self.expression.content_debug}, {self.command_postfix.content_debug} ]"
 
 
-class Integer(WordExpression):
-    def __init__(self, integer: int, word: Word):
-        super().__init__(word)
-        self._integer = integer
 
-    @property
-    def integer(self) -> int:
-        return self._integer
+@dataclass(frozen=True)
+class Integer(WordExpressionABC):
+    integer: int
 
     @property
-    def exp_type(self) -> ExpType:
-        return ExpType.INT
+    def content(self) -> str:
+        return str(self.integer)
+
+    @property
+    def content_debug(self) -> str:
+        return f"Integer[ {self.integer} ]"
 
 
+@dataclass(frozen=True)
 class Expression(ExpressionABC):
-    def __init__(self, v1: ExpressionABC, op: Operator, v2: ExpressionABC):
-        super().__init__(v1.position)
-        self._v1 = v1
-        self._op = op
-        self._v2 = v2
-
-    @property
-    def exp_type(self) -> ExpType:
-        return max(self._v1.exp_type, self._v2.exp_type, self._op.exp_type, key=lambda x: x.value.priority)
+    v1: ExpressionABC
+    op: Symbol
+    v2: ExpressionABC
 
     @property
     def content(self) -> str:
-        return self._v1.content + self._op.content + self._v2.content
+        return self.v1.content + self.op.content + self.v2.content
+
+    @property
+    def content_debug(self) -> str:
+        return f"Expression[ {self.v1.content_debug}, {self.op.content_debug}, {self.v2.content_debug} ]"
 
 
+@dataclass(frozen=True)
 class BracketExpression(ExpressionABC):
-    def __init__(self, z1: Bracket, expression: ExpressionABC, z2: Bracket):
-        super().__init__(z1.position)
-        self._z1 = z1
-        self._z2 = z2
-        self._expression = expression
-
-    @property
-    def exp_type(self) -> ExpType:
-        return self._expression.exp_type
+    expression: ExpressionABC
 
     @property
     def content(self) -> str:
-        return self._z1.content + self._expression.content + self._z2.content
-
-class ArrayPostfix(ExpressionABC):
-    def __init__(self, bracket_open: Bracket, elements: list[ExpressionABC], bracket_close: Bracket):
-        super().__init__(bracket_open.position)
-        self._bracket_open = bracket_open
-        self._elements = elements
-        self._bracket_close = bracket_close
+        return f"({self.expression.content})"
 
     @property
-    def elements(self) -> list[ExpressionABC]:
-        return self._elements
+    def content_debug(self) -> str:
+        return f"BracketExpression[ {self.expression.content_debug} ]"
 
-    @property
-    def exp_type(self) -> ExpType:
-        return ExpType.UNKNOWN
+@dataclass(frozen=True)
+class SubscriptABC(WordABC, ABC):
+    pass
+
+@dataclass(frozen=True)
+class IndexSubscript(SubscriptABC):
+    expression: ExpressionABC
 
     @property
     def content(self) -> str:
-        elements_str = ",".join(e.content for e in self._elements)
-        return self._bracket_open.content + elements_str + self._bracket_close.content
-
-
-class Array(ExpressionABC):
-    def __init__(self, expression: ExpressionABC, array_postfix: ArrayPostfix):
-        super().__init__(expression.position)
-        self._expression = expression
-        self.array_postfix = array_postfix
+        return self.expression.content
 
     @property
-    def exp_type(self) -> ExpType:
-        return ExpType.UNKNOWN
+    def content_debug(self) -> str:
+        return f"IndexSubscript[ {self.expression.content_debug} ]"
+
+
+@dataclass(frozen=True)
+class SliceSubscript(SubscriptABC):
+    start: ExpressionABC | None
+    stop: ExpressionABC | None
+    step: ExpressionABC | None
 
     @property
     def content(self) -> str:
-        return self._expression.content + self.array_postfix.content
+        start = "" if self.start is None else self.start.content
+        stop = "" if self.stop is None else self.stop.content
+
+        if self.step is None:
+            return f"{start}:{stop}"
+
+        step = self.step.content
+        return f"{start}:{stop}:{step}"
+
+    @property
+    def content_debug(self) -> str:
+        start = "None" if self.start is None else self.start.content_debug
+        stop = "None" if self.stop is None else self.stop.content_debug
+        step = "None" if self.step is None else self.step.content_debug
+        return f"SliceSubscript[ start={start}, stop={stop}, step={step} ]"
 
 
+@dataclass(frozen=True)
+class SubscriptPostfix(ExpressionABC):
+    elements: tuple[SubscriptABC, ...]
+
+    @property
+    def content(self) -> str:
+        elements_str = ",".join(e.content for e in self.elements)
+        return f"[{elements_str}]"
+
+    @property
+    def content_debug(self) -> str:
+        elements = ",".join(element.content_debug for element in self.elements)
+        return f"SubscriptPostfix[ {elements} ]"
+
+
+@dataclass(frozen=True)
+class Subscript(ExpressionABC):
+    expression: ExpressionABC
+    subscript_postfix: SubscriptPostfix
+
+    @property
+    def content(self) -> str:
+        return self.expression.content + self.subscript_postfix.content
+
+    @property
+    def content_debug(self) -> str:
+        return f"Subscript[ {self.expression.content_debug}, {self.subscript_postfix.content_debug} ]"
+
+
+@dataclass(frozen=True)
 class MemberAccessPostfix(WordABC):
-    def __init__(self, dot: "Symbol", name: Word):
-        super().__init__(dot.position)
-        self._dot = dot
-        self._name = name
-
-    @property
-    def name(self) -> str:
-        return self._name.content
+    name: Word
 
     @property
     def content(self) -> str:
-        return self._dot.content + self._name.content
+        return self.name.content
+
+    @property
+    def content_debug(self) -> str:
+        return f"MemberAccessPostfix[ {self.name.content_debug} ]"
 
 
+@dataclass(frozen=True)
 class MemberAccess(ExpressionABC):
-    def __init__(self, expression: ExpressionABC, member_access_postfix: MemberAccessPostfix):
-        super().__init__(expression.position)
-        self._expression = expression
-        self._member_access_postfix = member_access_postfix
-
-    @property
-    def exp_type(self) -> ExpType:
-        return ExpType.UNKNOWN
+    expression: ExpressionABC
+    member_access_postfix: MemberAccessPostfix
 
     @property
     def content(self) -> str:
-        return self._expression.content + self._member_access_postfix.content
+        return f"{self.expression.content}.{self.member_access_postfix.content}"
+
+    @property
+    def content_debug(self) -> str:
+        return f"MemberAccess[ {self.expression.content_debug}, {self.member_access_postfix.content_debug} ]"
+
+
+@dataclass(frozen=True)
+class SequenceExpressionABC(ExpressionABC, ABC):
+    elements: tuple[ExpressionABC, ...]
+
+
+@dataclass(frozen=True)
+class TupleExpression(SequenceExpressionABC):
+
+    @property
+    def content(self) -> str:
+        c = ",".join(e.content for e in self.elements)
+        return f"({c},)" if len(self.elements) == 1 else f"({c})"
+
+    @property
+    def content_debug(self) -> str:
+        elements = ",".join(element.content_debug for element in self.elements)
+        return f"TupleExpression[ {elements} ]"
+
+
+@dataclass(frozen=True)
+class ListExpression(SequenceExpressionABC):
+
+    @property
+    def content(self) -> str:
+        c = ",".join(e.content for e in self.elements)
+        return f"[{c}]"
+
+    @property
+    def content_debug(self) -> str:
+        elements = ",".join(element.content_debug for element in self.elements)
+        return f"ListExpression[ {elements} ]"
