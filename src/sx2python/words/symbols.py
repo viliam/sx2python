@@ -16,6 +16,10 @@ class Symbol(WordABC):
     def content(self) -> str:
         return self.symbol_kind.token
 
+    @property
+    def content_debug(self) -> str:
+        return f"Symbol[ {self.content} ]"
+
 
 class SymbolGroup(Enum):
     OPERATOR = auto()

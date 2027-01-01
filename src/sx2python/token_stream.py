@@ -6,7 +6,7 @@ from sx2python.common import SxError
 from sx2python.enums import SxErrorType
 from sx2python.position import Position
 from sx2python.token_stream_prefix import TokenStreamPrefixMixin
-from sx2python.words.symbols import Symbol, SymbolKind, SymbolGroup
+from sx2python.words.symbols import Symbol, SymbolGroup, SymbolKind
 from sx2python.words.word import WordABC
 
 
@@ -14,20 +14,36 @@ from sx2python.words.word import WordABC
 class LineBreak(WordABC):
     content: str = "\n"
 
+    @property
+    def content_debug(self) -> str:
+        return f"LineBreak[ {self.content!r} ]"
+
 
 @dataclass(frozen=True)
 class Continuation(WordABC):
     content: str = "\\"
+
+    @property
+    def content_debug(self) -> str:
+        return f"Continuation[ {self.content!r} ]"
 
 
 @dataclass(frozen=True)
 class InvalidToken(WordABC):
     content: str = ""
 
+    @property
+    def content_debug(self) -> str:
+        return f"InvalidToken[ {self.content!r} ]"
+
 
 @dataclass(frozen=True)
 class EndOfInput(WordABC):
     content: str = ""
+
+    @property
+    def content_debug(self) -> str:
+        return f"EndOfInput[ {self.content!r} ]"
 
 
 class TokenStream(TokenStreamPrefixMixin):

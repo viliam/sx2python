@@ -12,14 +12,23 @@ class WordABC(ABC):
     @abstractmethod
     def content(self) -> str: ...
 
+    @property
+    @abstractmethod
+    def content_debug(self) -> str: ...
+
 
 @dataclass(frozen=True)
 class Word(WordABC):
+
     content: str = ""
 
     @classmethod
     def from_word(cls, word: "Word"):
         return cls(word.position, word.content)
+
+    @property
+    def content_debug(self) -> str:
+        return f"Word[ \"{self.content}\" ]"
 
     def __str__(self):
         return self.content or ""

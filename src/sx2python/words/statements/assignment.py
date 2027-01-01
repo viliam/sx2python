@@ -11,10 +11,14 @@ from sx2python.words.symbols import Symbol
 from sx2python.words.word import Word, WordABC
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, init=False)
 class Assignment(StatementABC):
     target: TargetABC
     value: ExpressionABC
+
+    def __init__(self, position: Position, target: TargetABC, value: ExpressionABC):
+        object.__setattr__(self, "target", target)
+        object.__setattr__(self, "value", value)
 
     @property
     def position(self) -> Position:
@@ -24,11 +28,22 @@ class Assignment(StatementABC):
     def content(self) -> str:
         return f"{self.target.content} = {self.value.content}"
 
+    @property
+    def content_debug(self) -> str:
+        return f"Assignment[ {self.target.content_debug}, {self.value.content_debug} ]"
+
 @dataclass(frozen=True)
 class AugmentedAssign(StatementABC):
     target:  NameTarget | AttributeTarget # | SubscriptTarget
     op_assign: Symbol
     value: ExpressionABC
+
+    @property
+    def content_debug(self) -> str:
+        return (
+            f"AugmentedAssign[ {self.target.content_debug}, "
+            f"{self.op_assign.content_debug}, {self.value.content_debug} ]"
+        )
 
 
 @dataclass(frozen=True)
@@ -43,6 +58,10 @@ class NameTarget(TargetABC):
     @property
     def content(self) -> str:
         return self.name.content
+
+    @property
+    def content_debug(self) -> str:
+        return f"NameTarget[ {self.name.content_debug} ]"
 # x = 42
 # count += 1
 # name: str = "Ada"
@@ -56,6 +75,10 @@ class AttributeTarget(TargetABC):
     def content(self) -> str:
         return f"{self.value.content}"
 
+    @property
+    def content_debug(self) -> str:
+        return f"AttributeTarget[ {self.value.content_debug} ]"
+
 # node.line = 10
 # parser.state.depth += 1
 
@@ -67,13 +90,22 @@ class SubscriptTarget(TargetABC):
     def content(self) -> str:
         return f"{self.value.content}"
 
+    @property
+    def content_debug(self) -> str:
+        return f"SubscriptTarget[ {self.value.content_debug} ]"
+
 @dataclass(frozen=True)
 class StarredTarget(TargetABC):
-    value: NameTarget | AttributeTarget | SubscriptTarget  # v praxi často NameTarget / sekvencia, prípadne Expr pri validácii
+    # v praxi často NameTarget / sekvencia, prípadne Expr pri validácii
+    value: NameTarget | AttributeTarget | SubscriptTarget
 
     @property
     def content(self) -> str:
         return f"*{self.value.content}"
+
+    @property
+    def content_debug(self) -> str:
+        return f"StarredTarget[ {self.value.content_debug} ]"
 
 
 # first, *middle, last = [1, 2, 3, 4, 5]
@@ -101,6 +133,11 @@ class SequenceTarget(TargetABC):
             return c
         else :
             return f"[{c}]"
+
+    @property
+    def content_debug(self) -> str:
+        elements = ",".join(element.content_debug for element in self.elements)
+        return f"SequenceTarget[ kind={self.kind.value}, elements={elements} ]"
 
 # # tuple (súčasne aj bez zátvoriek)
 # x, y = 10, 20
