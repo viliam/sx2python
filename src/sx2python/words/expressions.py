@@ -16,19 +16,6 @@ class ExpressionABC(WordABC, ABC):
     # def visit(self, visitor):
     #     pass
 
-
-# @dataclass(frozen=True, init=False)
-# class WordExpression(ExpressionABC, ABC):
-#     _content: str
-#
-#     def __init__(self, word: Word):
-#         object.__setattr__(self, "position", word.position)
-#         object.__setattr__(self, "_content", word.content)
-#
-#     @property
-#     def content(self) -> str:
-#         return self._content
-
 @dataclass(frozen=True)
 class WordExpressionABC(ExpressionABC, ABC):
     pass
