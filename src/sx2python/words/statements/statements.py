@@ -1,9 +1,8 @@
 from dataclasses import dataclass
 from enum import StrEnum
 
-from sx2python.words.expressions import Variable, MemberAccess, Subscript, Command
+from sx2python.words.expressions import MemberAccess, Subscript
 from sx2python.words.word import WordABC
-from dataclasses import dataclass
 
 
 @dataclass(frozen=True)

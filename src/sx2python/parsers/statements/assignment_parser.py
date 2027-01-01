@@ -3,7 +3,6 @@ from sx2python.enums import SxErrorType
 from sx2python.parsers.expression_parsers import ExpressionParser, VariableParser, CommandPostfixParser, \
     SubscriptPostfixParser, MemberAccessPostfixParser
 from sx2python.parsers.parser import SxParser
-from sx2python.parsers.word_parser import WordParser
 from sx2python.token_stream import TokenStream, ensure_not_end_of_file
 from sx2python.words.expressions import Command, Subscript, MemberAccess, Variable
 from sx2python.words.statements.assignment import Assignment, NameTarget, TargetABC, SequenceTarget, SequenceKind, \

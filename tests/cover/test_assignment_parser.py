@@ -3,7 +3,7 @@ import pytest
 from sx2python.common import SxError
 from sx2python.enums import SxErrorType
 from sx2python.lexer import Lexer
-from sx2python.parsers.statements.assignment_parser import AssignmentParser, TargetParser
+from sx2python.parsers.statements.assignment_parser import TargetParser
 
 
 # @pytest.mark.parametrize(

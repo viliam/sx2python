@@ -1,5 +1,3 @@
-from pygments.lexers.sql import lookahead
-
 from sx2python.common import SxError
 from sx2python.enums import SxErrorType
 from sx2python.parsers.parser import SxParser

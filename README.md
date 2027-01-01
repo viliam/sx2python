@@ -76,3 +76,12 @@ Where are brackets for blocks? Long story short, I can't use the same approach a
     Let's eat a little bit of theory, become more pythonic, and then I will definitely come back here to continue.
 
 *To be continued ...*
+
+
+## Todo
+- unary operation
+- string literal
+- list sequence
+- dictionary sequence
+- statements
+- ...
