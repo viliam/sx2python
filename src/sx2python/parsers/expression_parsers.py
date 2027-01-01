@@ -1,3 +1,5 @@
+from pygments.lexers.sql import lookahead
+
 from sx2python.common import SxError
 from sx2python.enums import SxErrorType
 from sx2python.parsers.parser import SxParser
@@ -15,7 +17,7 @@ from sx2python.words.expressions import (
     MemberAccess,
     MemberAccessPostfix,
     Parameters,
-    Variable, SubscriptABC, SliceSubscript, IndexSubscript,
+    Variable, SubscriptABC, SliceSubscript, IndexSubscript, TupleExpression,
 )
 from sx2python.words.symbols import SymbolKind, SymbolGroup
 
@@ -148,16 +150,16 @@ class SubscriptPostfixParser(SxParser[SubscriptPostfix]):
         return SubscriptPostfix(position, tuple(elements))
 
 
-class ExpressionParser(SxParser[ExpressionABC]):
+class ExpressionParser(SxParser[ExpressionABC | TupleExpression]):
 
-    def read(self, tokens: TokenStream) -> ExpressionABC:
+    def read(self, tokens: TokenStream) -> ExpressionABC | TupleExpression:
         token = tokens.peek_non_expression()
         ensure_not_end_of_file(token)
 
         if tokens.is_prefix_bracket_open():
             expr = BracketExpressionParser().read(tokens)
-        elif tokens.is_prefix_square_bracket_open():
-            expr = SubscriptPostfixParser().read(tokens)
+        # elif tokens.is_prefix_square_bracket_open():
+        #     expr = SubscriptPostfixParser().read(tokens)
         else:
             expr = SimpleExpressionParser().read(tokens)
 
@@ -194,10 +196,44 @@ class BracketExpressionParser(SxParser[ExpressionABC]):
 
     def read(self, tokens: TokenStream) -> ExpressionABC:
         tokens.consume_symbol( SymbolKind.ROUND_OPEN)
+
+        if tokens.is_prefix_bracket_closed():
+            return TupleExpression(tokens.position, ())
         tokens.increase_open_brackets()
 
-        ex = ExpressionParser().read(tokens)
+        ex = TupleOrExpressionParser().read(tokens)
 
         tokens.consume_symbol( SymbolKind.ROUND_CLOSE)
         tokens.decrease_open_brackets()
-        return BracketExpression(ex.position, ex)
+        return ex if isinstance(ex, TupleExpression) else BracketExpression(ex.position, ex)
+
+
+def _read_sequence(tokens: TokenStream) -> tuple[tuple[ExpressionABC, ...], bool]:
+    token = tokens.peek_in_expression()
+    ensure_not_end_of_file(token)
+
+    elements = []
+
+    ended_with_comma = True
+    while not (tokens.is_end_of_file() or tokens.is_prefix_sequence_delimiter()):
+        elements.append(ExpressionParser().read(tokens))
+
+        if not tokens.is_prefix_comma() :
+            ended_with_comma = False
+            break
+
+        tokens.consume_symbol( SymbolKind.COMMA)
+
+    return tuple(elements), ended_with_comma
+
+
+class TupleOrExpressionParser(SxParser[ExpressionABC | TupleExpression]):
+
+    def read(self, tokens: TokenStream) -> ExpressionABC | TupleExpression:
+        position = tokens.position
+        elements, ended_with_comma = _read_sequence(tokens)
+
+        if len(elements) == 1 and not ended_with_comma:
+            return elements[0]
+
+        return TupleExpression(position, tuple(elements))

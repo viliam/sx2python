@@ -10,6 +10,7 @@ class SxErrorType(Enum):
     EXPECTED_SYMBOL = auto()
     EXPECTED_TOKEN = auto()
     UNKNOWN_OPERATOR = auto()
+    NOT_VALID_TARGET = auto()
 
 class ExpTypeWithPriority:
     def __init__(self, priority: int):

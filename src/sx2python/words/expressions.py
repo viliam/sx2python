@@ -164,7 +164,29 @@ class MemberAccess(ExpressionABC):
     expression: ExpressionABC
     member_access_postfix: MemberAccessPostfix
 
-
     @property
     def content(self) -> str:
         return f"{self.expression.content}.{self.member_access_postfix.content}"
+
+
+@dataclass(frozen=True)
+class SequenceExpressionABC(ExpressionABC, ABC):
+    elements: tuple[ExpressionABC, ...]
+
+
+@dataclass(frozen=True)
+class TupleExpression(SequenceExpressionABC):
+
+    @property
+    def content(self) -> str:
+        c = ",".join(e.content for e in self.elements)
+        return f"({c},)" if len(self.elements) == 1 else f"({c})"
+
+
+@dataclass(frozen=True)
+class ListExpression(SequenceExpressionABC):
+
+    @property
+    def content(self) -> str:
+        c = ",".join(e.content for e in self.elements)
+        return f"[{c}]"

@@ -34,15 +34,14 @@ class NameTarget(Target):
 @dataclass(frozen=True)
 class AttributeTarget(Target):
     value: MemberAccess   # MemberAccess
-    attr: str
 # node.line = 10
 # parser.state.depth += 1
 
 
 @dataclass(frozen=True)
 class SubscriptTarget(Target):
-    value: Variable | MemberAccess | Subscript | Command
-    slice: Expr    # arr[0] = x, d["key"] = x, arr[i, j] = x, arr[1:5] = x
+    value: Subscript
+# arr[0] = x, d["key"] = x, arr[i, j] = x, arr[1:5] = x
 # items[0] = "first"
 # matrix[i, j] = 1.0
 # lines[1:3] = ["a", "b"]

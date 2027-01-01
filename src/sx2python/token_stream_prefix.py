@@ -19,8 +19,16 @@ class TokenStreamPrefixMixin:
 
     def is_prefix_operator(self) -> bool:
         token = self.peek_in_expression()
-
         return  isinstance(token, Symbol) and token.symbol_kind.symbol_group == SymbolGroup.OPERATOR
+
+    def is_prefix_assignment(self) -> bool:
+        token = self.peek_in_expression()
+        return  isinstance(token, Symbol) and token.symbol_kind.symbol_group == SymbolGroup.ASSIGNMENT
+
+    def is_prefix_star(self) -> bool:
+        token = self.peek_in_expression()
+        return  isinstance(token, Symbol) and token.symbol_kind == SymbolKind.TIMES
+
 
     def is_prefix_bracket_open(self) -> bool:
         token = self.peek_non_expression()
@@ -64,6 +72,17 @@ class TokenStreamPrefixMixin:
                 SymbolKind.COLON
             )
         )
+
+    def is_prefix_sequence_delimiter(self) -> bool:
+        token = self.peek_in_expression()
+        return (
+                isinstance(token, Symbol) and
+                token.symbol_kind in (
+                    SymbolKind.ROUND_CLOSE,
+                    SymbolKind.SQUARE_CLOSE,
+                )
+        )
+
 
     def is_prefix_colon(self) -> bool:
         token = self.peek_in_expression()
